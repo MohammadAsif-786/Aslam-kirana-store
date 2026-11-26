@@ -1,27 +1,3 @@
-#!/usr/bin/env bash
-# Aslam Kirana Store - GitHub upload script (Mac / Linux / Git Bash)
-# Use: is folder me jaakar:  bash upload-to-github.sh
-set -e
-
-read -p "GitHub username: " GH_USER
-read -p "Repo name [aslam-kirana-store]: " REPO
-REPO=${REPO:-aslam-kirana-store}
-
-echo ""
-echo "Pehle https://github.com/new par jaakar '$REPO' naam ka EMPTY repo banao"
-echo "(README / .gitignore / license add MAT karna). Phir Enter dabao."
-read -p ""
-
-[ -d .git ] || git init
-git add .
-git commit -m "Initial Aslam Kirana Store with Supabase & Vercel" || true
-git branch -M main
-git remote remove origin 2>/dev/null || true
-git remote add origin "https://github.com/$GH_USER/$REPO.git"
-
-echo ""
-echo "Push ho raha hai... Password ki jagah GitHub Personal Access Token daalna."
-git push -u origin main
-
-echo ""
-echo "Ho gaya! https://github.com/$GH_USER/$REPO"
+{
+  "cleanUrls": true
+}
