@@ -1885,32 +1885,42 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
+  gap: 0.35rem;
 }
 
 .entry-mascot-wrap {
   position: relative;
-  width: min(100%, 420px);
-  height: clamp(220px, 39svh, 360px);
-  margin-top: 12px;
-  padding-top: 26px;
+  width: min(100%, 640px);
+  height: clamp(290px, 52svh, 460px);
+  margin-top: 8px;
+  padding-top: 28px;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 26px;
-  background: radial-gradient(circle at 50% 54%, rgba(255, 214, 79, 0.22), rgba(10, 32, 16, 0.22) 66%, transparent 100%);
-  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  background: radial-gradient(circle at 50% 58%, rgba(255, 214, 79, 0.16), transparent 64%);
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1), height 0.45s cubic-bezier(0.22, 1, 0.36, 1), transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
   user-select: none;
   flex-shrink: 0;
+}
+
+.entry-stage-grid.has-options .entry-mascot-wrap {
+  height: clamp(190px, 32svh, 280px);
 }
 
 .entry-card {
   position: relative;
   z-index: 3;
-  width: min(100%, 470px);
+  width: min(100%, 460px);
+  max-height: 0;
+  overflow: hidden;
   text-align: center;
   transform-style: preserve-3d;
-  transition: transform 0.2s ease-out;
+  transition: max-height 0.48s cubic-bezier(0.22, 1, 0.36, 1), transform 0.2s ease-out;
+}
+
+.entry-stage-grid.has-options .entry-card {
+  max-height: 340px;
+  overflow: visible;
 }
 
 .entry-prompt {
@@ -2029,13 +2039,18 @@ body {
 }
 
 @media (min-width: 860px) {
-  .entry-stage-grid {
+  .entry-stage-grid.has-options {
     flex-direction: row;
     gap: 2.2rem;
   }
 
   .entry-mascot-wrap {
-    width: 410px;
+    width: 640px;
+    height: clamp(340px, 56svh, 470px);
+  }
+
+  .entry-stage-grid.has-options .entry-mascot-wrap {
+    width: 400px;
     height: clamp(320px, 52svh, 430px);
   }
 }

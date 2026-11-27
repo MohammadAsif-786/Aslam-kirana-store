@@ -2016,6 +2016,8 @@
      ========================================================= */
   var entry3D = { raf: null, running: false, initDone: false, resize: null };
   var char3D = { raf: null, running: false, initDone: false, resize: null };
+  var entryScrollProgress = 0;
+  var manualSpeechLock = false;
 
   function stopEntry3D() {
     entry3D.running = false;
@@ -2086,36 +2088,36 @@
       rim.position.set(-5, -2, 4);
       scene.add(rim);
 
-      // Glowing 3D Kirana Ring behind the card
+      // Glowing 3D Kirana Ring framing the stage cleanly in outer background
       var ring = new THREE.Mesh(
-        new THREE.TorusGeometry(3.4, 0.08, 18, 80),
+        new THREE.TorusGeometry(4.6, 0.06, 18, 90),
         new THREE.MeshStandardMaterial({ color: 0xffd329, roughness: 0.25, metalness: 0.65 })
       );
-      ring.rotation.x = 0.35;
-      ring.position.z = -1.8;
+      ring.rotation.x = 0.32;
+      ring.position.z = -3.8;
       scene.add(ring);
 
       var ring2 = new THREE.Mesh(
-        new THREE.TorusGeometry(4.3, 0.045, 16, 80),
+        new THREE.TorusGeometry(5.6, 0.04, 16, 90),
         new THREE.MeshStandardMaterial({ color: 0x32b850, roughness: 0.35, metalness: 0.45 })
       );
-      ring2.rotation.x = -0.45;
-      ring2.position.z = -2.4;
+      ring2.rotation.x = -0.38;
+      ring2.position.z = -4.6;
       scene.add(ring2);
 
-      // Floating 3D grocery packs, bottles, and golden spheres
+      // Floating 3D grocery shapes kept on outer left & right flanks so center stays clear
       var palette = [0xffd329, 0x28a745, 0xf26b1d, 0xfff3c4, 0xe67317];
       var shapes = [
-        new THREE.BoxGeometry(0.68, 0.88, 0.45),
-        new THREE.CylinderGeometry(0.28, 0.32, 0.9, 20),
-        new THREE.SphereGeometry(0.34, 20, 16),
-        new THREE.OctahedronGeometry(0.42, 0)
+        new THREE.BoxGeometry(0.36, 0.48, 0.24),
+        new THREE.CylinderGeometry(0.15, 0.18, 0.48, 20),
+        new THREE.SphereGeometry(0.22, 20, 16),
+        new THREE.OctahedronGeometry(0.25, 0)
       ];
       var floaters = [];
-      for (var i = 0; i < 16; i++) {
-        var angle = (i / 16) * Math.PI * 2;
-        var radiusX = (i % 2 === 0 ? 4.4 : 5.4);
-        var radiusY = (i % 2 === 0 ? 2.5 : 3.1);
+      for (var i = 0; i < 12; i++) {
+        var side = i % 2 === 0 ? -1 : 1;
+        var fx = side * (4.3 + (i % 3) * 1.15);
+        var fy = ((Math.floor(i / 2) % 3) - 1) * 1.75;
         var mesh = new THREE.Mesh(
           shapes[i % shapes.length],
           new THREE.MeshStandardMaterial({
@@ -2124,13 +2126,9 @@
             metalness: i % 3 === 0 ? 0.45 : 0.12
           })
         );
-        mesh.position.set(
-          Math.cos(angle) * radiusX,
-          Math.sin(angle) * radiusY,
-          -1.2 - (i % 4) * 0.9
-        );
+        mesh.position.set(fx, fy, -3.5 - (i % 3) * 0.9);
         mesh.userData = {
-          baseY: mesh.position.y,
+          baseY: fy,
           speed: 0.5 + (i % 5) * 0.18,
           phase: i * 0.7
         };
@@ -2145,8 +2143,9 @@
       });
 
       function resize() {
-        var w = Math.max(300, screen.clientWidth || window.innerWidth);
-        var h = Math.max(400, screen.clientHeight || window.innerHeight);
+        var stickyEl = $("entry-sticky") || screen;
+        var w = Math.max(300, stickyEl.clientWidth || window.innerWidth);
+        var h = Math.max(400, stickyEl.clientHeight || window.innerHeight);
         renderer.setSize(w, h, false);
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
@@ -2200,9 +2199,6 @@
     }
   }
 
-  var entryScrollProgress = 0;
-  var manualSpeechLock = false;
-
   function updateEntryScrollStory() {
     var screen = $("entry-screen");
     if (!screen || screen.hidden) return;
@@ -2210,19 +2206,22 @@
     var p = Math.min(1, Math.max(0, window.scrollY / maxScroll));
     entryScrollProgress = p;
 
+    var gridEl = $("entry-stage-grid");
     var promptEl = $("entry-prompt");
     var opt1 = $("choose-customer");
     var opt2 = $("choose-wholesale");
     var cue = $("entry-scroll-cue");
     var speechEl = $("entry-speech");
 
-    var showOpt1 = p >= 0.16;
-    var showOpt2 = p >= 0.46;
+    var showOpt1 = p >= 0.14;
+    var showOpt2 = p >= 0.44;
 
+    if (gridEl) gridEl.classList.toggle("has-options", showOpt1);
     if (promptEl) promptEl.classList.toggle("is-visible", showOpt1);
     if (opt1) opt1.classList.toggle("is-visible", showOpt1);
     if (opt2) opt2.classList.toggle("is-visible", showOpt2);
     if (cue) cue.classList.toggle("is-hidden", showOpt2);
+    if (char3D.resize) setTimeout(char3D.resize, 60);
 
     if (speechEl && !manualSpeechLock) {
       if (showOpt2) {
@@ -2273,8 +2272,8 @@
 
       var scene = new THREE.Scene();
       var camera = new THREE.PerspectiveCamera(34, 1, 0.1, 50);
-      camera.position.set(0, 1.32, 2.55);
-      camera.lookAt(0, 1.12, 0);
+      camera.position.set(0, 1.12, 3.05);
+      camera.lookAt(0, 0.96, 0);
 
       scene.add(new THREE.HemisphereLight(0xfff5dc, 0x2a452d, 0.95));
       var keyLight = new THREE.DirectionalLight(0xfff3d8, 1.35);
@@ -2362,20 +2361,55 @@
         modelLoaded = true;
         if (loaderEl) loaderEl.hidden = true;
         char3D.restartWalk();
+        renderer.render(scene, camera);
+      }
+
+      function buildProceduralFallbackCharacter() {
+        if (modelLoaded) return;
+        var skin = new THREE.MeshStandardMaterial({ color: 0xc58b63, roughness: 0.55 });
+        var suit = new THREE.MeshStandardMaterial({ color: 0x3b3a36, roughness: 0.75 });
+        var tie = new THREE.MeshStandardMaterial({ color: 0xb83645, roughness: 0.5 });
+        var hair = new THREE.MeshStandardMaterial({ color: 0x161311, roughness: 0.8 });
+
+        var torso = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.21, 0.62, 20), suit);
+        torso.position.y = 1.18;
+        rootGroup.add(torso);
+        var tieMesh = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.36, 0.04), tie);
+        tieMesh.position.set(0, 1.22, 0.22);
+        rootGroup.add(tieMesh);
+
+        var headGrp = new THREE.Group();
+        headGrp.position.y = 1.66;
+        headGrp.add(new THREE.Mesh(new THREE.SphereGeometry(0.18, 24, 18), skin));
+        var hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.188, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), hair);
+        hairCap.rotation.x = -0.25;
+        headGrp.add(hairCap);
+        rootGroup.add(headGrp);
+
+        [-1, 1].forEach(function (s) {
+          var leg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.06, 0.86, 14), suit);
+          leg.position.set(s * 0.11, 0.43, 0);
+          rootGroup.add(leg);
+          var arm = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.56, 14), suit);
+          arm.position.set(s * 0.31, 1.16, 0);
+          arm.rotation.z = s * 0.16;
+          rootGroup.add(arm);
+        });
+
+        if (loaderEl) loaderEl.hidden = true;
+        char3D.restartWalk();
       }
 
       function loadViaBase64Fallback(loader) {
         function parseNow() {
           if (!window.__ASLAM_GLB_BASE64__) {
-            if (loaderEl) loaderEl.hidden = true;
+            buildProceduralFallbackCharacter();
             return;
           }
           var binStr = atob(window.__ASLAM_GLB_BASE64__);
           var bytes = new Uint8Array(binStr.length);
           for (var i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
-          loader.parse(bytes.buffer, "", onGltfReady, function () {
-            if (loaderEl) loaderEl.hidden = true;
-          });
+          loader.parse(bytes.buffer, "", onGltfReady, buildProceduralFallbackCharacter);
         }
         if (window.__ASLAM_GLB_BASE64__) {
           parseNow();
@@ -2383,7 +2417,7 @@
           var sc = document.createElement("script");
           sc.src = "assets/model-data.js";
           sc.onload = parseNow;
-          sc.onerror = function () { if (loaderEl) loaderEl.hidden = true; };
+          sc.onerror = buildProceduralFallbackCharacter;
           document.body.appendChild(sc);
         }
       }
@@ -2421,15 +2455,19 @@
       });
 
       function resize() {
-        var rect = canvas.parentElement.getBoundingClientRect();
+        var rect = canvas.getBoundingClientRect();
         var w = Math.max(180, Math.round(rect.width));
         var h = Math.max(180, Math.round(rect.height));
         renderer.setSize(w, h, false);
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
+        if (modelLoaded) renderer.render(scene, camera);
       }
       char3D.resize = resize;
       window.addEventListener("resize", resize);
+      if ("ResizeObserver" in window && canvas.parentElement) {
+        new ResizeObserver(resize).observe(canvas.parentElement);
+      }
       resize();
 
       char3D.running = true;
@@ -2445,15 +2483,15 @@
         var walkBlend = walkRaw < 1 ? Math.sin((1 - walkRaw) * Math.PI * 0.5) : 0;
         var walkPhase = walkElapsed * 8.2;
 
-        // Walk from side-back into the middle of the screen
-        rootGroup.position.x = -1.15 * (1 - walkEase);
-        rootGroup.position.z = -1.55 * (1 - walkEase);
+        // Walk smoothly from back into the middle of the screen (never clipped on edges)
+        rootGroup.position.x = -0.22 * (1 - walkEase);
+        rootGroup.position.z = -2.25 * (1 - walkEase);
         var strideBob = Math.abs(Math.sin(walkPhase)) * 0.03 * walkBlend;
         var breathe = Math.sin(t * 1.8);
         rootGroup.position.y = strideBob + breathe * 0.008;
 
         // Smooth turn toward center, then slightly toward options as user scrolls
-        var walkTurn = 0.52 * (1 - walkEase);
+        var walkTurn = 0.24 * (1 - walkEase);
         var scrollTurn = entryScrollProgress * 0.25;
         rootGroup.rotation.y = walkTurn + scrollTurn + ptr.x * 0.16;
 

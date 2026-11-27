@@ -1,6 +1,5 @@
 # Local / unused files not needed in production deploy
-assets/
-vendor/
+assets/model-data.js
 reference-bhaiya.html
 .DS_Store
 Thumbs.db
