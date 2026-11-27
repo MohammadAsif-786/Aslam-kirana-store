@@ -1,50 +1,76 @@
 <!doctype html>
-<html lang="hi">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>अस्लम किराना स्टोर | Aslam Kirana Store</title>
+  <title>Aslam Kirana Store</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&family=Noto+Sans+Devanagari:wght@600;800;900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <!-- Warm Kirana Store Ambient Backdrop -->
+  <!-- Warm Kirana Store Shelf & Lights Background -->
   <div class="store-bg" aria-hidden="true">
+    <div class="kirana-shelves"></div>
     <div class="shelf-glow shelf-glow-1"></div>
     <div class="shelf-glow shelf-glow-2"></div>
     <div class="shelf-bokeh"></div>
   </div>
 
-  <!-- Step 1: Minimal Welcome Gate (Only Customer / Wholesaler Choice) -->
+  <!-- Step 1: Super.money-style 3D Scroll Welcome Stage (First Page Only) -->
   <section class="entry-screen" id="entry-screen" aria-label="Choose Customer or Wholesaler">
-    <div class="entry-card">
-      <div class="entry-brand" id="entry-brand">
-        <span class="brand-hi" id="entry-name-hi">अस्लम</span>
-        <span class="brand-sub-hi" id="entry-sub-hi">किराना स्टोर</span>
+    <div class="entry-sticky" id="entry-sticky">
+      <canvas id="entry-3d-canvas" aria-hidden="true"></canvas>
+
+      <div class="entry-hero-head">
+        <div class="entry-brand" id="entry-brand">
+          <span class="brand-hi" id="entry-name-hi">ASLAM</span>
+          <span class="brand-sub-hi" id="entry-sub-hi">Kirana Store</span>
+        </div>
+        <h1 class="entry-title">Ghar ka Saman, <span class="hero-highlight">Saste Daam</span> Par!</h1>
       </div>
-      <h1 class="entry-title">घर का सामान, <span class="hero-highlight">सस्ते दाम</span> पर!</h1>
-      <p class="entry-prompt">Aap kaun hain? Aage badhne ke liye apna option chunein:</p>
-      <div class="entry-options">
-        <button type="button" class="entry-option-btn customer" id="choose-customer">
-          <span class="entry-opt-icon">🛒</span>
-          <span class="entry-opt-text">
-            <strong>Customer (खुदरा)</strong>
-            <small>Ghar ke liye saara saman &amp; rate dekhein</small>
-          </span>
-          <span class="entry-arrow">→</span>
-        </button>
-        <button type="button" class="entry-option-btn wholesale" id="choose-wholesale">
-          <span class="entry-opt-icon">📦</span>
-          <span class="entry-opt-text">
-            <strong>Wholesaler (थोक)</strong>
-            <small>Thok list banayein aur WhatsApp par poochhein</small>
-          </span>
-          <span class="entry-arrow">→</span>
-        </button>
+
+      <div class="entry-stage-grid" id="entry-stage-grid">
+        <div class="entry-mascot-wrap" id="entry-mascot-wrap">
+          <div class="entry-speech" id="entry-speech">Namaste! Niche scroll karein 👋</div>
+          <canvas id="entry-char-canvas" aria-label="3D Shopkeeper Character"></canvas>
+          <div class="entry-char-loader" id="entry-char-loader">
+            <span class="spinner"></span>
+          </div>
+        </div>
+
+        <div class="entry-card" id="entry-card">
+          <p class="entry-prompt" id="entry-prompt">Apna option chunein:</p>
+          <div class="entry-options">
+            <button type="button" class="entry-option-btn customer scroll-opt-1" id="choose-customer">
+              <span class="entry-opt-icon">🛒</span>
+              <span class="entry-opt-text">
+                <strong>Customer (Khudra)</strong>
+                <small>Retail rates &amp; Thaila</small>
+              </span>
+              <span class="entry-arrow">→</span>
+            </button>
+            <button type="button" class="entry-option-btn wholesale scroll-opt-2" id="choose-wholesale">
+              <span class="entry-opt-icon">📦</span>
+              <span class="entry-opt-text">
+                <strong>Wholesaler (Thok)</strong>
+                <small>Thok list on WhatsApp</small>
+              </span>
+              <span class="entry-arrow">→</span>
+            </button>
+          </div>
+        </div>
       </div>
+
+      <button type="button" class="entry-scroll-cue" id="entry-scroll-cue">
+        <span>Scroll Karein</span>
+        <span class="cue-arrow">↓</span>
+      </button>
     </div>
+
+    <!-- Scroll track checkpoints for mobile & desktop -->
+    <div class="entry-scroll-track" aria-hidden="true"></div>
   </section>
 
   <!-- Step 2: Minimal Store Header (Shown after choosing role) -->
@@ -52,8 +78,8 @@
     <div class="topbar-inner">
       <div class="topbar-main">
         <a href="#top" class="brand" aria-label="Aslam Kirana Store Home">
-          <span class="brand-hi" id="brand-hi">अस्लम</span>
-          <span class="brand-sub-hi" id="brand-sub-hi">किराना स्टोर</span>
+          <span class="brand-hi" id="brand-hi">ASLAM</span>
+          <span class="brand-sub-hi" id="brand-sub-hi">Kirana Store</span>
         </a>
 
         <form class="search-wrap" role="search" onsubmit="return false;">
@@ -97,7 +123,7 @@
     <div class="minimal-top-strip">
       <div class="store-pill">
         <span class="dot-live"></span>
-        <span id="store-badge-text">ताज़ा स्टॉक • रोज़ सुबह 7 से रात 10 तक</span>
+        <span id="store-badge-text">Fresh Stock • 7 AM - 10 PM</span>
       </div>
       <div class="strip-right">
         <button type="button" class="switch-role-btn" id="btn-change-role">⇄ Badlo (<span id="current-role-label">Customer</span>)</button>
@@ -116,8 +142,7 @@
         <div class="chalkboard">
           <div class="board-header">
             <div>
-              <h2 class="board-title" id="board-title">सामान की लिस्ट</h2>
-              <p class="board-subtitle" id="board-subtitle">सही सामान चुनें और WhatsApp पर ऑर्डर लिखवाएं</p>
+              <h2 class="board-title" id="board-title">Saman ki List</h2>
             </div>
             <div class="board-meta">
               <span class="mode-chip" id="mode-chip">Customer Rate</span>
@@ -132,8 +157,8 @@
           <div class="product-stack" id="product-stack"></div>
 
           <div class="empty-state" id="empty-state" hidden>
-            <p>Koi saman nahi mila. Search saaf karein ya doosri category dekhein.</p>
-            <button type="button" class="btn-outline-gold" id="btn-show-all">Sab Saman Dikhao</button>
+            <p>Koi saman nahi mila.</p>
+            <button type="button" class="btn-outline-gold" id="btn-show-all">Sab Dikhao</button>
           </div>
 
           <!-- Chalkboard Trust Footer -->
@@ -146,7 +171,7 @@
               </svg>
               <div>
                 <strong>Dukaan Pickup</strong>
-                <span>सीधे दुकान से ताज़ा सामान</span>
+                <span>Seedhe dukaan se fresh saman</span>
               </div>
             </div>
             <div class="trust-item">
@@ -156,7 +181,7 @@
               </svg>
               <div>
                 <strong>Authentic Quality</strong>
-                <span>100% असली और शुद्ध</span>
+                <span>100% Asli &amp; Shuddh</span>
               </div>
             </div>
           </div>
@@ -168,7 +193,7 @@
     <section class="info-section" aria-label="Store Details">
       <div class="info-card">
         <div class="info-col">
-          <h3 id="info-store-name">अस्लम किराना स्टोर (Aslam Kirana Store)</h3>
+          <h3 id="info-store-name">ASLAM Kirana Store</h3>
           <p id="info-hours"></p>
           <p id="info-address"></p>
         </div>
@@ -262,11 +287,11 @@
           <h3>Dukaan ki Jaankari</h3>
           <div class="form-grid">
             <div>
-              <label for="f-name-hi">Hindi Naam</label>
+              <label for="f-name-hi">Store Name</label>
               <input id="f-name-hi" type="text">
             </div>
             <div>
-              <label for="f-sub-hi">Subtitle (e.g. किराना स्टोर)</label>
+              <label for="f-sub-hi">Subtitle (e.g. Kirana Store)</label>
               <input id="f-sub-hi" type="text">
             </div>
             <div>
@@ -382,7 +407,6 @@
       <div id="admin-pane-parcha" hidden>
         <div class="admin-block">
           <h3>Step 1: Gudam Select Karein</h3>
-          <p class="gudam-hint">Har gudam par click karke usme rakhe items dekhein — koi item khatam ho toh wahin se Parche me jodein ya doosre gudam me shift karein.</p>
           <div class="room-chips" id="parcha-room-chips"></div>
           <div class="cat-add-row" style="margin-top:.65rem">
             <input id="parcha-room-input" type="text" placeholder="Naya Gudam likhein (e.g. Gudam 3, Chhat Wala Gudam)">
@@ -436,6 +460,8 @@
     </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
   <script src="supabase-config.js"></script>
   <script src="app.js"></script>
 </body>

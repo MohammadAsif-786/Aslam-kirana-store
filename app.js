@@ -20,11 +20,11 @@
 
   var DEFAULT_DATA = {
     store: {
-      nameHi: "अस्लम",
-      subHi: "किराना स्टोर",
+      nameHi: "ASLAM",
+      subHi: "Kirana Store",
       phone: "919999999999",
-      hours: "रोज़ सुबह 7:00 बजे से रात 10:00 बजे तक खुला।",
-      address: "मेन मार्केट, गांधी चौक के पास • सीधे दुकान से सामान लें।",
+      hours: "Roz subah 7:00 AM se raat 10:00 PM tak khula.",
+      address: "Main Market, Gandhi Chowk ke paas • Dukaan se fresh saman lein.",
       adminPin: "1234"
     },
     categories: DEFAULT_CATEGORIES.slice(),
@@ -72,7 +72,12 @@
           if (!parsed.store.adminPin) {
             parsed.store.adminPin = "1234";
           }
-          if (parsed.store.address && parsed.store.address.indexOf("होम डिलीवरी") !== -1) {
+          if (parsed.store.nameHi === "अस्लम") parsed.store.nameHi = "ASLAM";
+          if (parsed.store.subHi === "किराना स्टोर") parsed.store.subHi = "Kirana Store";
+          if (parsed.store.hours && /[\u0900-\u097f]/.test(parsed.store.hours)) {
+            parsed.store.hours = DEFAULT_DATA.store.hours;
+          }
+          if (parsed.store.address && /[\u0900-\u097f]/.test(parsed.store.address)) {
             parsed.store.address = DEFAULT_DATA.store.address;
           }
           return parsed;
@@ -148,8 +153,8 @@
 
     var settingsRow = {
       id: 1,
-      name_hi: D.store.nameHi || "अस्लम",
-      sub_hi: D.store.subHi || "किराना स्टोर",
+      name_hi: D.store.nameHi || "ASLAM",
+      sub_hi: D.store.subHi || "Kirana Store",
       phone: D.store.phone || "919999999999",
       hours: D.store.hours || "",
       address: D.store.address || "",
@@ -529,8 +534,8 @@
   }
 
   function renderHeaderAndInfo() {
-    var nameHi = D.store.nameHi || "अस्लम";
-    var subHi = D.store.subHi || "किराना स्टोर";
+    var nameHi = D.store.nameHi || "ASLAM";
+    var subHi = D.store.subHi || "Kirana Store";
     $("brand-hi").textContent = nameHi;
     $("brand-sub-hi").textContent = subHi;
     $("entry-name-hi").textContent = nameHi;
@@ -539,7 +544,7 @@
     $("info-store-name").textContent = nameHi + " " + subHi;
     $("info-hours").textContent = D.store.hours || "";
     $("info-address").textContent = D.store.address || "";
-    $("store-badge-text").textContent = "ताज़ा स्टॉक • " + (D.store.hours || "सुबह 7 से रात 10 तक");
+    $("store-badge-text").textContent = "Fresh Stock • " + (D.store.hours || "7 AM - 10 PM");
     var tel = "tel:+" + cleanPhone();
     $("hero-call").href = tel;
     $("info-call").href = tel;
@@ -570,22 +575,20 @@
     $("current-role-label").textContent = role === "wholesale" ? "Wholesaler" : "Customer";
     $("mode-chip").textContent = role === "wholesale" ? "Wholesale (Price Hidden)" : "Customer Rate";
     $("drawer-mode-text").textContent = role === "wholesale" ? "Wholesaler Thok List" : "Customer Retail Rate";
-    $("board-title").textContent = role === "wholesale" ? "थोक सामान की लिस्ट" : "सामान की लिस्ट";
-    $("board-subtitle").textContent = role === "wholesale"
-      ? "सिर्फ सामान चुनें — थोक भाव WhatsApp पर बताया जाएगा"
-      : "सही सामान चुनें और WhatsApp पर ऑर्डर लिखवाएं";
+    $("board-title").textContent = role === "wholesale" ? "Thok Saman ki List" : "Saman ki List";
   }
 
   function enterStoreWithRole(chosenRole) {
     role = chosenRole;
     try { localStorage.setItem("aslam_role", role); } catch (e) {}
     qty = {};
+    stopEntry3D();
     $("entry-screen").hidden = true;
     $("store-header").hidden = false;
     $("top").hidden = false;
     $("bottom-bar").hidden = false;
+    window.scrollTo(0, 0);
     renderAll();
-    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function returnToRolePicker() {
@@ -593,7 +596,10 @@
     $("store-header").hidden = true;
     $("top").hidden = true;
     $("bottom-bar").hidden = true;
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo(0, 0);
+    if (char3D.restartWalk) char3D.restartWalk();
+    updateEntryScrollStory();
+    startEntry3D();
   }
 
   $("choose-customer").addEventListener("click", function () { enterStoreWithRole("customer"); });
@@ -765,6 +771,45 @@
       row.appendChild(body);
       stack.appendChild(row);
     });
+
+    observeScrollAnimations();
+  }
+
+  var scrollObs = null;
+  function observeScrollAnimations() {
+    var targets = document.querySelectorAll(".prod-card, .prod-row, .trust-strip, .info-card");
+    if (!targets.length) return;
+
+    if (!("IntersectionObserver" in window)) {
+      for (var k = 0; k < targets.length; k++) {
+        targets[k].classList.add("reveal-item", "in-view");
+      }
+      return;
+    }
+
+    if (scrollObs) scrollObs.disconnect();
+    scrollObs = new IntersectionObserver(function (entries) {
+      entries.forEach(function (ent) {
+        if (ent.isIntersecting) {
+          ent.target.classList.add("in-view");
+          scrollObs.unobserve(ent.target);
+        }
+      });
+    }, { threshold: 0.06, rootMargin: "0px 0px -18px 0px" });
+
+    for (var i = 0; i < targets.length; i++) {
+      var el = targets[i];
+      el.classList.add("reveal-item");
+      el.style.transitionDelay = Math.min(i, 6) * 45 + "ms";
+      var rect = el.getBoundingClientRect();
+      if (rect.top < window.innerHeight - 10) {
+        (function (node) {
+          requestAnimationFrame(function () { node.classList.add("in-view"); });
+        })(el);
+      } else {
+        scrollObs.observe(el);
+      }
+    }
   }
 
   function padR(str, len) {
@@ -1662,7 +1707,7 @@
     $("parcha-count-chip").textContent = entries.length + (entries.length === 1 ? " item" : " items");
 
     var html = '<div class="parcha-paper-head"><h4>🧾 ' +
-      escapeHtml((D.store.nameHi || "अस्लम") + " " + (D.store.subHi || "किराना स्टोर")) +
+      escapeHtml((D.store.nameHi || "ASLAM") + " " + (D.store.subHi || "Kirana Store")) +
       '</h4><span>' + dateStr + '</span></div>';
 
     if (!entries.length) {
@@ -1705,7 +1750,7 @@
 
     var selfPhone = cleanPhone($("parcha-wa-phone").value);
     var waMsg = [
-      "🧾 *" + (D.store.nameHi || "अस्लम") + " " + (D.store.subHi || "किराना स्टोर") + " — Self Parcha*",
+      "🧾 *" + (D.store.nameHi || "ASLAM") + " " + (D.store.subHi || "Kirana Store") + " — Self Parcha*",
       "📅 Date: " + dateStr,
       "",
       waSections.join("\n\n"),
@@ -1750,12 +1795,12 @@
     ctx.fillRect(0, 92, W, 6);
 
     ctx.fillStyle = "#ffd329";
-    ctx.font = "bold 34px 'Noto Sans Devanagari', sans-serif";
-    ctx.fillText((D.store.nameHi || "अस्लम") + " " + (D.store.subHi || "किराना स्टोर"), 32, 52);
+    ctx.font = "bold 34px 'Bricolage Grotesque', sans-serif";
+    ctx.fillText((D.store.nameHi || "ASLAM") + " " + (D.store.subHi || "Kirana Store"), 32, 52);
 
     ctx.fillStyle = "#ffffff";
     ctx.font = "600 17px sans-serif";
-    ctx.fillText("Self Parcha (सौदा पर्चा) • " + dateStr, 32, 78);
+    ctx.fillText("Self Parcha • " + dateStr, 32, 78);
 
     var y = 128;
     var totalAmt = 0;
@@ -1966,6 +2011,496 @@
   $("entry-brand").addEventListener("click", handleSecretTap);
   if (location.hash === "#admin") requestAdminAccess();
 
+  /* =========================================================
+     3D Welcome Screen + 3D Character (ONLY on First Page)
+     ========================================================= */
+  var entry3D = { raf: null, running: false, initDone: false, resize: null };
+  var char3D = { raf: null, running: false, initDone: false, resize: null };
+
+  function stopEntry3D() {
+    entry3D.running = false;
+    char3D.running = false;
+    if (entry3D.raf) {
+      cancelAnimationFrame(entry3D.raf);
+      entry3D.raf = null;
+    }
+    if (char3D.raf) {
+      cancelAnimationFrame(char3D.raf);
+      char3D.raf = null;
+    }
+  }
+
+  function startEntry3D() {
+    if (!entry3D.initDone) {
+      setupEntry3D();
+    } else if (!entry3D.running && entry3D.loop) {
+      entry3D.running = true;
+      if (entry3D.resize) entry3D.resize();
+      entry3D.loop();
+    }
+    if (char3D.initDone && !char3D.running && char3D.loop) {
+      char3D.running = true;
+      if (char3D.resize) char3D.resize();
+      char3D.loop();
+    }
+  }
+
+  function setupEntry3D() {
+    var screen = $("entry-screen");
+    var card = $("entry-card");
+    var canvas = $("entry-3d-canvas");
+    if (!screen || !canvas) return;
+
+    // 3D card mouse-tilt parallax (works even without WebGL)
+    if (card && !card.dataset.tiltBound) {
+      card.dataset.tiltBound = "1";
+      screen.addEventListener("pointermove", function (e) {
+        if (screen.hidden || window.innerWidth < 700) return;
+        var rx = ((e.clientY / window.innerHeight) - 0.5) * -10;
+        var ry = ((e.clientX / window.innerWidth) - 0.5) * 12;
+        card.style.transform = "rotateX(" + rx.toFixed(2) + "deg) rotateY(" + ry.toFixed(2) + "deg)";
+      });
+      screen.addEventListener("pointerleave", function () {
+        if (card) card.style.transform = "";
+      });
+    }
+
+    function bootThreeScene() {
+      if (entry3D.initDone || !window.THREE) return;
+      var renderer;
+      try {
+        renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
+      } catch (e) { return; }
+
+      entry3D.initDone = true;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      var scene = new THREE.Scene();
+      var camera = new THREE.PerspectiveCamera(44, 1, 0.1, 60);
+      camera.position.set(0, 0.3, 9.5);
+
+      scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+      var sun = new THREE.DirectionalLight(0xfff1c4, 1.25);
+      sun.position.set(4, 6, 7);
+      scene.add(sun);
+      var rim = new THREE.DirectionalLight(0x4ade80, 0.85);
+      rim.position.set(-5, -2, 4);
+      scene.add(rim);
+
+      // Glowing 3D Kirana Ring behind the card
+      var ring = new THREE.Mesh(
+        new THREE.TorusGeometry(3.4, 0.08, 18, 80),
+        new THREE.MeshStandardMaterial({ color: 0xffd329, roughness: 0.25, metalness: 0.65 })
+      );
+      ring.rotation.x = 0.35;
+      ring.position.z = -1.8;
+      scene.add(ring);
+
+      var ring2 = new THREE.Mesh(
+        new THREE.TorusGeometry(4.3, 0.045, 16, 80),
+        new THREE.MeshStandardMaterial({ color: 0x32b850, roughness: 0.35, metalness: 0.45 })
+      );
+      ring2.rotation.x = -0.45;
+      ring2.position.z = -2.4;
+      scene.add(ring2);
+
+      // Floating 3D grocery packs, bottles, and golden spheres
+      var palette = [0xffd329, 0x28a745, 0xf26b1d, 0xfff3c4, 0xe67317];
+      var shapes = [
+        new THREE.BoxGeometry(0.68, 0.88, 0.45),
+        new THREE.CylinderGeometry(0.28, 0.32, 0.9, 20),
+        new THREE.SphereGeometry(0.34, 20, 16),
+        new THREE.OctahedronGeometry(0.42, 0)
+      ];
+      var floaters = [];
+      for (var i = 0; i < 16; i++) {
+        var angle = (i / 16) * Math.PI * 2;
+        var radiusX = (i % 2 === 0 ? 4.4 : 5.4);
+        var radiusY = (i % 2 === 0 ? 2.5 : 3.1);
+        var mesh = new THREE.Mesh(
+          shapes[i % shapes.length],
+          new THREE.MeshStandardMaterial({
+            color: palette[i % palette.length],
+            roughness: 0.35,
+            metalness: i % 3 === 0 ? 0.45 : 0.12
+          })
+        );
+        mesh.position.set(
+          Math.cos(angle) * radiusX,
+          Math.sin(angle) * radiusY,
+          -1.2 - (i % 4) * 0.9
+        );
+        mesh.userData = {
+          baseY: mesh.position.y,
+          speed: 0.5 + (i % 5) * 0.18,
+          phase: i * 0.7
+        };
+        scene.add(mesh);
+        floaters.push(mesh);
+      }
+
+      var ptr = { x: 0, y: 0 };
+      window.addEventListener("pointermove", function (e) {
+        ptr.x = (e.clientX / window.innerWidth) * 2 - 1;
+        ptr.y = (e.clientY / window.innerHeight) * 2 - 1;
+      });
+
+      function resize() {
+        var w = Math.max(300, screen.clientWidth || window.innerWidth);
+        var h = Math.max(400, screen.clientHeight || window.innerHeight);
+        renderer.setSize(w, h, false);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+      }
+      entry3D.resize = resize;
+      window.addEventListener("resize", resize);
+      resize();
+
+      var t0 = performance.now();
+      entry3D.running = true;
+      entry3D.loop = function () {
+        if (!entry3D.running || screen.hidden) return;
+        entry3D.raf = requestAnimationFrame(entry3D.loop);
+        var t = (performance.now() - t0) / 1000;
+        var sp = entryScrollProgress;
+
+        camera.position.x += (ptr.x * 0.85 - camera.position.x) * 0.06;
+        camera.position.y += (-ptr.y * 0.55 + 0.3 - sp * 0.45 - camera.position.y) * 0.06;
+        camera.position.z += ((9.5 - sp * 1.9) - camera.position.z) * 0.06;
+        camera.lookAt(0, 0, -1);
+
+        ring.rotation.z = t * 0.18 + sp * 1.4;
+        ring.rotation.y = Math.sin(t * 0.4) * 0.25 + sp * 0.4;
+        ring2.rotation.z = -t * 0.12 - sp * 1.1;
+        ring2.rotation.y = Math.cos(t * 0.35) * 0.25 - sp * 0.35;
+
+        for (var j = 0; j < floaters.length; j++) {
+          var m = floaters[j];
+          m.rotation.x += 0.008 * m.userData.speed;
+          m.rotation.y += 0.011 * m.userData.speed;
+          m.position.y = m.userData.baseY + Math.sin(t * m.userData.speed + m.userData.phase) * 0.32 + sp * (j % 2 === 0 ? 0.65 : -0.45);
+        }
+        renderer.render(scene, camera);
+      };
+      entry3D.loop();
+    }
+
+    function startAll3D() {
+      bootThreeScene();
+      setupEntryCharacter();
+      updateEntryScrollStory();
+    }
+
+    if (window.THREE) {
+      startAll3D();
+    } else {
+      var sc = document.createElement("script");
+      sc.src = "vendor/three.min.js";
+      sc.onload = startAll3D;
+      document.body.appendChild(sc);
+    }
+  }
+
+  var entryScrollProgress = 0;
+  var manualSpeechLock = false;
+
+  function updateEntryScrollStory() {
+    var screen = $("entry-screen");
+    if (!screen || screen.hidden) return;
+    var maxScroll = Math.max(1, screen.scrollHeight - window.innerHeight);
+    var p = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+    entryScrollProgress = p;
+
+    var promptEl = $("entry-prompt");
+    var opt1 = $("choose-customer");
+    var opt2 = $("choose-wholesale");
+    var cue = $("entry-scroll-cue");
+    var speechEl = $("entry-speech");
+
+    var showOpt1 = p >= 0.16;
+    var showOpt2 = p >= 0.46;
+
+    if (promptEl) promptEl.classList.toggle("is-visible", showOpt1);
+    if (opt1) opt1.classList.toggle("is-visible", showOpt1);
+    if (opt2) opt2.classList.toggle("is-visible", showOpt2);
+    if (cue) cue.classList.toggle("is-hidden", showOpt2);
+
+    if (speechEl && !manualSpeechLock) {
+      if (showOpt2) {
+        speechEl.textContent = "Ab apna option chunein! ⭐";
+      } else if (showOpt1) {
+        speechEl.textContent = "Khudra ya aur scroll karein 👇";
+      } else {
+        speechEl.textContent = "Namaste! Niche scroll karein 👋";
+      }
+    }
+  }
+
+  window.addEventListener("scroll", updateEntryScrollStory, { passive: true });
+  window.addEventListener("resize", updateEntryScrollStory);
+
+  if ($("entry-scroll-cue")) {
+    $("entry-scroll-cue").addEventListener("click", function () {
+      var screen = $("entry-screen");
+      if (!screen) return;
+      var maxScroll = Math.max(1, screen.scrollHeight - window.innerHeight);
+      var targetRatio = entryScrollProgress < 0.16 ? 0.26 : 0.78;
+      window.scrollTo({ top: Math.round(maxScroll * targetRatio), behavior: "smooth" });
+    });
+  }
+
+  function setupEntryCharacter() {
+    var screen = $("entry-screen");
+    var canvas = $("entry-char-canvas");
+    var loaderEl = $("entry-char-loader");
+    var speechEl = $("entry-speech");
+    if (!screen || !canvas || char3D.initDone || !window.THREE) return;
+
+    function bootCharacterWithLoader() {
+      if (char3D.initDone || !THREE.GLTFLoader) return;
+      var renderer;
+      try {
+        renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
+      } catch (e) {
+        if (loaderEl) loaderEl.hidden = true;
+        return;
+      }
+
+      char3D.initDone = true;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.12;
+
+      var scene = new THREE.Scene();
+      var camera = new THREE.PerspectiveCamera(34, 1, 0.1, 50);
+      camera.position.set(0, 1.32, 2.55);
+      camera.lookAt(0, 1.12, 0);
+
+      scene.add(new THREE.HemisphereLight(0xfff5dc, 0x2a452d, 0.95));
+      var keyLight = new THREE.DirectionalLight(0xfff3d8, 1.35);
+      keyLight.position.set(2.5, 3.6, 3.4);
+      scene.add(keyLight);
+      var fillLight = new THREE.DirectionalLight(0xaad4ff, 0.55);
+      fillLight.position.set(-2.8, 2.1, 2.2);
+      scene.add(fillLight);
+      var rimLight = new THREE.DirectionalLight(0xffcf5c, 0.9);
+      rimLight.position.set(0.5, 2.8, -3.2);
+      scene.add(rimLight);
+
+      var rootGroup = new THREE.Group();
+      scene.add(rootGroup);
+
+      var bones = {};
+      var restLocal = {};
+      var parentRestWorld = {};
+      var modelLoaded = false;
+
+      var tmpAxis = new THREE.Vector3();
+      var tmpDelta = new THREE.Quaternion();
+      var tmpLocal = new THREE.Quaternion();
+      var tmpInv = new THREE.Quaternion();
+
+      function applyMultiWorldDelta(boneName, rotations) {
+        var bone = bones[boneName];
+        if (!bone || !restLocal[boneName] || !parentRestWorld[boneName]) return;
+        var combined = new THREE.Quaternion();
+        for (var i = 0; i < rotations.length; i++) {
+          var r = rotations[i];
+          tmpAxis.set(r[0], r[1], r[2]).normalize();
+          tmpDelta.setFromAxisAngle(tmpAxis, r[3]);
+          combined.premultiply(tmpDelta);
+        }
+        var pw = parentRestWorld[boneName];
+        tmpInv.copy(pw).invert();
+        tmpLocal.copy(tmpInv).multiply(combined).multiply(pw).multiply(restLocal[boneName]);
+        bone.quaternion.copy(tmpLocal);
+      }
+
+      var waveUntil = 0;
+      var clockStart = performance.now();
+      var walkStart = performance.now();
+
+      function triggerWave() {
+        waveUntil = (performance.now() - clockStart) / 1000 + 2.4;
+      }
+
+      char3D.restartWalk = function () {
+        walkStart = performance.now();
+        waveUntil = (walkStart - clockStart) / 1000 + 4.0;
+      };
+
+      function onGltfReady(gltf) {
+        var model = gltf.scene;
+        var box = new THREE.Box3().setFromObject(model);
+        var size = new THREE.Vector3();
+        var center = new THREE.Vector3();
+        box.getSize(size);
+        box.getCenter(center);
+
+        var scale = size.y > 0 ? 1.85 / size.y : 1;
+        model.scale.setScalar(scale);
+        model.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
+        rootGroup.add(model);
+
+        model.updateMatrixWorld(true);
+        var wanted = [
+          "Hips", "Spine2", "Neck", "Head",
+          "LeftArm", "LeftForeArm", "RightArm", "RightForeArm",
+          "LeftUpLeg", "LeftLeg", "RightUpLeg", "RightLeg"
+        ];
+        model.traverse(function (obj) {
+          if (obj.isMesh) obj.frustumCulled = false;
+          if (wanted.indexOf(obj.name) !== -1) {
+            bones[obj.name] = obj;
+            restLocal[obj.name] = obj.quaternion.clone();
+            var pw = new THREE.Quaternion();
+            if (obj.parent) obj.parent.getWorldQuaternion(pw);
+            parentRestWorld[obj.name] = pw;
+          }
+        });
+
+        modelLoaded = true;
+        if (loaderEl) loaderEl.hidden = true;
+        char3D.restartWalk();
+      }
+
+      function loadViaBase64Fallback(loader) {
+        function parseNow() {
+          if (!window.__ASLAM_GLB_BASE64__) {
+            if (loaderEl) loaderEl.hidden = true;
+            return;
+          }
+          var binStr = atob(window.__ASLAM_GLB_BASE64__);
+          var bytes = new Uint8Array(binStr.length);
+          for (var i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
+          loader.parse(bytes.buffer, "", onGltfReady, function () {
+            if (loaderEl) loaderEl.hidden = true;
+          });
+        }
+        if (window.__ASLAM_GLB_BASE64__) {
+          parseNow();
+        } else {
+          var sc = document.createElement("script");
+          sc.src = "assets/model-data.js";
+          sc.onload = parseNow;
+          sc.onerror = function () { if (loaderEl) loaderEl.hidden = true; };
+          document.body.appendChild(sc);
+        }
+      }
+
+      var gltfLoader = new THREE.GLTFLoader();
+      if (location.protocol === "file:") {
+        loadViaBase64Fallback(gltfLoader);
+      } else {
+        gltfLoader.load(
+          "assets/Action_suit_model_man.glb",
+          onGltfReady,
+          undefined,
+          function () { loadViaBase64Fallback(gltfLoader); }
+        );
+      }
+
+      var ptr = { x: 0, y: 0 };
+      window.addEventListener("pointermove", function (e) {
+        ptr.x = (e.clientX / window.innerWidth) * 2 - 1;
+        ptr.y = (e.clientY / window.innerHeight) * 2 - 1;
+      });
+
+      var phrases = [
+        "Namaste! Niche scroll karein 👋",
+        "Customer ya Wholesaler chunein! 🛒",
+        "Saste daam, asli quality! ⭐"
+      ];
+      var phraseIdx = 0;
+      canvas.addEventListener("click", function () {
+        triggerWave();
+        manualSpeechLock = true;
+        phraseIdx = (phraseIdx + 1) % phrases.length;
+        if (speechEl) speechEl.textContent = phrases[phraseIdx];
+        setTimeout(function () { manualSpeechLock = false; }, 2600);
+      });
+
+      function resize() {
+        var rect = canvas.parentElement.getBoundingClientRect();
+        var w = Math.max(180, Math.round(rect.width));
+        var h = Math.max(180, Math.round(rect.height));
+        renderer.setSize(w, h, false);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+      }
+      char3D.resize = resize;
+      window.addEventListener("resize", resize);
+      resize();
+
+      char3D.running = true;
+      char3D.loop = function () {
+        if (!char3D.running || screen.hidden) return;
+        char3D.raf = requestAnimationFrame(char3D.loop);
+        var now = performance.now();
+        var t = (now - clockStart) / 1000;
+        var walkElapsed = (now - walkStart) / 1000;
+        var walkDur = 1.75;
+        var walkRaw = Math.min(1, Math.max(0, walkElapsed / walkDur));
+        var walkEase = 1 - Math.pow(1 - walkRaw, 3);
+        var walkBlend = walkRaw < 1 ? Math.sin((1 - walkRaw) * Math.PI * 0.5) : 0;
+        var walkPhase = walkElapsed * 8.2;
+
+        // Walk from side-back into the middle of the screen
+        rootGroup.position.x = -1.15 * (1 - walkEase);
+        rootGroup.position.z = -1.55 * (1 - walkEase);
+        var strideBob = Math.abs(Math.sin(walkPhase)) * 0.03 * walkBlend;
+        var breathe = Math.sin(t * 1.8);
+        rootGroup.position.y = strideBob + breathe * 0.008;
+
+        // Smooth turn toward center, then slightly toward options as user scrolls
+        var walkTurn = 0.52 * (1 - walkEase);
+        var scrollTurn = entryScrollProgress * 0.25;
+        rootGroup.rotation.y = walkTurn + scrollTurn + ptr.x * 0.16;
+
+        if (modelLoaded) {
+          applyMultiWorldDelta("Neck", [[0, 1, 0, ptr.x * 0.14], [1, 0, 0, ptr.y * 0.08]]);
+          applyMultiWorldDelta("Head", [[0, 1, 0, ptr.x * 0.24], [1, 0, 0, ptr.y * 0.12]]);
+          applyMultiWorldDelta("Spine2", [[1, 0, 0, breathe * 0.02]]);
+
+          // Walking leg stride smoothly blends back to zero when reaching center
+          var legSwing = Math.sin(walkPhase) * 0.44 * walkBlend;
+          var leftKnee = Math.max(0, -Math.cos(walkPhase)) * 0.56 * walkBlend;
+          var rightKnee = Math.max(0, Math.cos(walkPhase)) * 0.56 * walkBlend;
+
+          applyMultiWorldDelta("LeftUpLeg", [[1, 0, 0, legSwing]]);
+          applyMultiWorldDelta("LeftLeg", [[1, 0, 0, leftKnee]]);
+          applyMultiWorldDelta("RightUpLeg", [[1, 0, 0, -legSwing]]);
+          applyMultiWorldDelta("RightLeg", [[1, 0, 0, rightKnee]]);
+
+          var armSwing = Math.sin(walkPhase) * 0.34 * walkBlend;
+          applyMultiWorldDelta("LeftArm", [[0, 0, 1, -0.35 - breathe * 0.02], [1, 0, 0, 0.15 - armSwing]]);
+          applyMultiWorldDelta("LeftForeArm", [[1, 0, 0, -0.35 - 0.18 * walkBlend], [0, 1, 0, 0.22]]);
+
+          if (walkRaw >= 0.92 && t < waveUntil) {
+            var wAngle = Math.sin(t * 10) * 0.26;
+            applyMultiWorldDelta("RightArm", [[0, 0, 1, -1.65], [1, 0, 0, 0.3]]);
+            applyMultiWorldDelta("RightForeArm", [[0, 0, 1, -0.5 + wAngle], [1, 0, 0, -0.2]]);
+          } else {
+            applyMultiWorldDelta("RightArm", [[0, 0, 1, 0.35 + breathe * 0.02], [1, 0, 0, 0.15 + armSwing]]);
+            applyMultiWorldDelta("RightForeArm", [[1, 0, 0, -0.35 - 0.18 * walkBlend], [0, 1, 0, -0.22]]);
+          }
+        }
+        renderer.render(scene, camera);
+      };
+      char3D.loop();
+    }
+
+    if (THREE.GLTFLoader) {
+      bootCharacterWithLoader();
+    } else {
+      var lsc = document.createElement("script");
+      lsc.src = "vendor/GLTFLoader.js";
+      lsc.onload = bootCharacterWithLoader;
+      document.body.appendChild(lsc);
+    }
+  }
+
   renderAll();
   initSupabaseSync();
+  if (!$("entry-screen").hidden) startEntry3D();
 })();
