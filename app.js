@@ -2,6 +2,7 @@
   "use strict";
 
   var STORAGE_KEY = "aslam_kirana_store_v1";
+  var DIRTY_KEY = "aslam_kirana_dirty_v1";
 
   var DEFAULT_CATEGORIES = ["Atta", "Dal", "Masale", "Oil", "Snacks"];
   var DEFAULT_ROOMS = [
@@ -81,11 +82,33 @@
     return clone(DEFAULT_DATA);
   }
 
-  function saveData() {
+  function markDirty(isDirty) {
+    try {
+      if (isDirty) localStorage.setItem(DIRTY_KEY, "1");
+      else localStorage.removeItem(DIRTY_KEY);
+    } catch (e) {}
+  }
+
+  function hasPendingDirty() {
+    try { return localStorage.getItem(DIRTY_KEY) === "1"; } catch (e) { return false; }
+  }
+
+  function saveData(immediateSync) {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(D));
-    } catch (e) {}
-    scheduleSupabasePush();
+    } catch (e) {
+      if ($("adm-msg")) {
+        $("adm-msg").className = "form-msg";
+        $("adm-msg").textContent = "Storage full ho gaya hai — kripya badi photo hata kar save karein.";
+      }
+    }
+    markDirty(true);
+    if (immediateSync) {
+      clearTimeout(sbTimer);
+      pushToSupabase();
+    } else {
+      scheduleSupabasePush();
+    }
   }
 
   /* =========================================================
@@ -155,19 +178,23 @@
 
     var p1 = fetch(base + "/store_settings?on_conflict=id", {
       method: "POST",
-      headers: sbHeaders({ "Prefer": "resolution=merge-duplicates" }),
+      headers: sbHeaders({ "Prefer": "resolution=merge-duplicates,return=minimal" }),
       body: JSON.stringify(settingsRow)
     });
 
     var p2 = fetch(base + "/products?on_conflict=id", {
       method: "POST",
-      headers: sbHeaders({ "Prefer": "resolution=merge-duplicates" }),
+      headers: sbHeaders({ "Prefer": "resolution=merge-duplicates,return=minimal" }),
       body: JSON.stringify(prodRows)
     });
 
     return Promise.all([p1, p2]).then(function (resList) {
-      if (resList[0].ok && resList[1].ok) setSyncChip("☁️ Supabase Synced");
-      else setSyncChip("⚠️ Sync Error");
+      if (resList[0].ok && resList[1].ok) {
+        markDirty(false);
+        setSyncChip("☁️ Supabase Synced");
+      } else {
+        setSyncChip("⚠️ Sync Error");
+      }
     }).catch(function () {
       setSyncChip("⚠️ Offline (Local)");
     });
@@ -181,11 +208,19 @@
 
   function pullFromSupabase() {
     if (!isValidSbConfig(sbCfg)) return;
+    if (hasPendingDirty()) {
+      pushToSupabase();
+      return;
+    }
     var base = sbCfg.url.replace(/\/+$/, "") + "/rest/v1";
     Promise.all([
       fetch(base + "/store_settings?id=eq.1&select=*", { headers: sbHeaders() }).then(function (r) { return r.ok ? r.json() : []; }),
       fetch(base + "/products?order=sort_order.asc&select=*", { headers: sbHeaders() }).then(function (r) { return r.ok ? r.json() : []; })
     ]).then(function (results) {
+      if (hasPendingDirty()) {
+        pushToSupabase();
+        return;
+      }
       var stRows = results[0];
       var prRows = results[1];
       if ((!stRows || !stRows.length) && (!prRows || !prRows.length)) {
@@ -1185,6 +1220,7 @@
     $("adm-form-title").textContent = "Naya Saman Jodo";
     $("adm-save-item").textContent = "Saman Jodo";
     $("adm-cancel-item").hidden = true;
+    $("adm-msg").className = "form-msg";
     $("adm-msg").textContent = "";
   }
 
@@ -1240,7 +1276,7 @@
           }
         }
         qty = {};
-        saveData();
+        saveData(true);
         resetItemForm();
         renderAll();
         renderAdminList();
@@ -1276,6 +1312,7 @@
   $("adm-save-item").addEventListener("click", function () {
     var name = $("i-n").value.trim();
     if (!name) {
+      $("adm-msg").className = "form-msg";
       $("adm-msg").textContent = "Saman ka naam zaroor likhein.";
       return;
     }
@@ -1294,23 +1331,31 @@
     };
     if (pendingImgDataUrl) item.img = pendingImgDataUrl;
 
-    if (editIndex >= 0) {
+    var wasEdit = editIndex >= 0;
+    if (wasEdit) {
       item.id = D.items[editIndex].id || item.id;
       item.kw = D.items[editIndex].kw || "";
       D.items[editIndex] = item;
     } else {
-      D.items.push(item);
+      D.items.unshift(item);
       if (selectedRoom) {
         if (!Array.isArray(D.gudamItems[selectedRoom])) D.gudamItems[selectedRoom] = [];
-        D.gudamItems[selectedRoom].push(item.id);
+        D.gudamItems[selectedRoom].unshift(item.id);
       }
+      activeCat = "All";
+      searchQuery = "";
+      if ($("search-input")) $("search-input").value = "";
     }
     qty = {};
-    saveData();
+    saveData(true);
     resetItemForm();
     renderAll();
     renderAdminList();
     renderParchaAll();
+    $("adm-msg").className = "form-msg ok";
+    $("adm-msg").textContent = wasEdit
+      ? "✅ '" + item.n + "' update ho gaya!"
+      : "✅ '" + item.n + "' add ho gaya aur Product List mein sabse upar dikh raha hai!";
   });
 
   $("adm-cancel-item").addEventListener("click", resetItemForm);

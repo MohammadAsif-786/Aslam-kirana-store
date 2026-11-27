@@ -1239,6 +1239,14 @@ body {
   font-size: 0.86rem;
 }
 
+.form-msg.ok {
+  color: #136b25;
+  background: #eaf7ec;
+  border: 1px solid #b4dfb9;
+  border-radius: 10px;
+  padding: 0.45rem 0.7rem;
+}
+
 .admin-btn-row {
   display: flex;
   flex-wrap: wrap;
