@@ -732,20 +732,64 @@
     });
   }
 
-  function buildWhatsappUrl(lines, total, savings) {
+  function padR(str, len) {
+    var s = String(str || "");
+    if (s.length > len) return s.slice(0, Math.max(1, len - 2)) + "..";
+    while (s.length < len) s += " ";
+    return s;
+  }
+
+  function padL(str, len) {
+    var s = String(str || "");
+    while (s.length < len) s = " " + s;
+    return s;
+  }
+
+  function buildWhatsappUrl(orderRows, total, totalUnits, savings) {
     var cname = ($("cust-name").value || "").trim();
+    var cphone = ($("cust-phone").value || "").trim();
     var caddr = ($("cust-addr").value || "").trim();
-    var header = "Namaste " + (D.store.nameHi || "Aslam") + " Kirana Store! Main " +
-      (role === "wholesale" ? "Wholesaler" : "Customer") + " hoon. Mujhe dukaan se ye saman lena hai:";
-    var parts = [header, "", lines.join("\n"), ""];
+
+    var header = "Namaste *" + (D.store.nameHi || "Aslam") + " " + (D.store.subHi || "Kirana Store") + "*!\n" +
+      "Mode: *" + (role === "wholesale" ? "Wholesaler (Thok)" : "Customer (Khudra)") + "*";
+
+    var tableLines = [
+      padR("Product", 17) + " " + padL("Qty", 4) + " " + padL("Price", 8),
+      "-------------------------------"
+    ];
+
+    orderRows.forEach(function (r) {
+      var pText = role === "wholesale" ? "Thok" : money(r.lineTotal);
+      tableLines.push(padR(r.name, 17) + " " + padL("x" + r.q, 4) + " " + padL(pText, 8));
+    });
+
+    tableLines.push("-------------------------------");
     if (role === "wholesale") {
-      parts.push("Kripya thok bhav batayein.");
+      tableLines.push(padR("Total Qty", 17) + " " + padL("x" + totalUnits, 4) + " " + padL("Rate?", 8));
     } else {
-      parts.push("Kul Amount: " + money(total));
-      if (savings > 0) parts.push("Total Bachat: " + money(savings));
+      tableLines.push(padR("KUL TOTAL", 17) + " " + padL("x" + totalUnits, 4) + " " + padL(money(total), 8));
     }
+
+    var parts = [
+      header,
+      "",
+      "```",
+      tableLines.join("\n"),
+      "```"
+    ];
+
+    if (role !== "wholesale" && savings > 0) {
+      parts.push("Aapki Bachat: " + money(savings));
+    } else if (role === "wholesale") {
+      parts.push("Kripya thok bhav batayein.");
+    }
+
+    parts.push("");
+    parts.push("*Grahak Detail:*");
     if (cname) parts.push("Naam: " + cname);
-    if (caddr) parts.push("Note: " + caddr);
+    if (cphone) parts.push("Number: " + cphone);
+    if (caddr) parts.push("Address: " + caddr);
+
     return "https://wa.me/" + cleanPhone() + "?text=" + encodeURIComponent(parts.join("\n"));
   }
 
@@ -754,7 +798,7 @@
     var totalUnits = 0;
     var total = 0;
     var mrpTotal = 0;
-    var lines = [];
+    var orderRows = [];
     var drawerBox = $("thaila-items");
     drawerBox.innerHTML = "";
 
@@ -768,11 +812,7 @@
       total += p * q;
       mrpTotal += m * q;
 
-      if (role === "wholesale") {
-        lines.push("• " + it.n + " × " + q);
-      } else {
-        lines.push("• " + it.n + " × " + q + " (@ " + money(p) + ")");
-      }
+      orderRows.push({ name: it.n, q: q, lineTotal: p * q });
 
       var crow = document.createElement("div");
       crow.className = "cart-row";
@@ -805,17 +845,17 @@
       $("bar-savings").textContent = "Saman jodne ke liye ADD dabayein";
     } else if (role === "wholesale") {
       $("bar-count").textContent = itemCount + " item" + (itemCount > 1 ? "s" : "") + " (" + totalUnits + " qty) • Thok List";
-      $("bar-savings").textContent = "Thok bhav ke liye WhatsApp par bhejein";
+      $("bar-savings").textContent = "Order bhejne se pehle Naam, Number & Address bharein";
     } else {
       $("bar-count").textContent = itemCount + " item" + (itemCount > 1 ? "s" : "") + " (" + totalUnits + " qty) • " + money(total);
-      $("bar-savings").textContent = savings > 0 ? "Aapki bachat: " + money(savings) + " • Thaila dekhne ke liye tap karein" : "Thaila dekhne ke liye tap karein";
+      $("bar-savings").textContent = savings > 0 ? "Aapki bachat: " + money(savings) + " • Tap karke details bharein" : "Tap karke Naam, Number & Address bharein";
     }
 
     $("drawer-total").textContent = role === "wholesale" ? "WhatsApp par poochhein" : money(total);
     $("drawer-savings").textContent = money(savings);
     $("drawer-save-row").hidden = role === "wholesale" || savings <= 0;
 
-    var waUrl = itemCount ? buildWhatsappUrl(lines, total, savings) : "#board";
+    var waUrl = itemCount ? buildWhatsappUrl(orderRows, total, totalUnits, savings) : "#board";
     [$("wa-order-btn"), $("drawer-wa-btn")].forEach(function (btn) {
       btn.href = waUrl;
       if (itemCount) btn.removeAttribute("aria-disabled");
@@ -872,15 +912,74 @@
     renderProducts();
     updateCartUI();
   });
-  [$("cust-name"), $("cust-addr")].forEach(function (inp) {
-    inp.addEventListener("input", updateCartUI);
+  function loadCustInfo() {
+    try {
+      var raw = localStorage.getItem("aslam_cust_info");
+      if (raw) {
+        var c = JSON.parse(raw);
+        if (c.name) $("cust-name").value = c.name;
+        if (c.phone) $("cust-phone").value = c.phone;
+        if (c.addr) $("cust-addr").value = c.addr;
+      }
+    } catch (e) {}
+  }
+
+  function saveCustInfo() {
+    try {
+      localStorage.setItem("aslam_cust_info", JSON.stringify({
+        name: $("cust-name").value.trim(),
+        phone: $("cust-phone").value.trim(),
+        addr: $("cust-addr").value.trim()
+      }));
+    } catch (e) {}
+  }
+
+  function validateCustomerDetails() {
+    var cname = ($("cust-name").value || "").trim();
+    var cphone = ($("cust-phone").value || "").replace(/\D/g, "");
+    var caddr = ($("cust-addr").value || "").trim();
+    if (!cname) {
+      openThaila();
+      $("cust-msg").textContent = "Order bhejne se pehle apna Naam zaroor likhein.";
+      $("cust-name").focus();
+      return false;
+    }
+    if (cphone.length < 10) {
+      openThaila();
+      $("cust-msg").textContent = "Order bhejne se pehle apna 10-digit Mobile Number likhein.";
+      $("cust-phone").focus();
+      return false;
+    }
+    if (!caddr) {
+      openThaila();
+      $("cust-msg").textContent = "Order bhejne se pehle apna Address / Pata zaroor likhein.";
+      $("cust-addr").focus();
+      return false;
+    }
+    $("cust-msg").textContent = "";
+    return true;
+  }
+
+  loadCustInfo();
+
+  [$("cust-name"), $("cust-phone"), $("cust-addr")].forEach(function (inp) {
+    inp.addEventListener("input", function () {
+      $("cust-msg").textContent = "";
+      saveCustInfo();
+      updateCartUI();
+    });
   });
+
   [$("wa-order-btn"), $("drawer-wa-btn")].forEach(function (btn) {
     btn.addEventListener("click", function (e) {
       if (btn.getAttribute("aria-disabled") === "true") {
         e.preventDefault();
         closeThaila();
         $("board").scrollIntoView({ behavior: "smooth" });
+        return;
+      }
+      if (!validateCustomerDetails()) {
+        e.preventDefault();
       }
     });
   });
@@ -1066,6 +1165,16 @@
     renderAdminCategories();
   }
 
+  function inferPackFromCategory(cat) {
+    var c = String(cat || "").toLowerCase();
+    if (c.indexOf("dal") !== -1) return "dal";
+    if (c.indexOf("masal") !== -1) return "masala";
+    if (c.indexOf("oil") !== -1 || c.indexOf("tel") !== -1) return "oil";
+    if (c.indexOf("snack") !== -1) return "snack";
+    if (c.indexOf("rice") !== -1 || c.indexOf("chawal") !== -1) return "rice";
+    return "atta";
+  }
+
   function resetItemForm() {
     editIndex = -1;
     stopCamera();
@@ -1073,7 +1182,6 @@
     ["i-n", "i-u-val", "i-mrp", "i-rp", "i-wp"].forEach(function (id) { $(id).value = ""; });
     $("i-u-unit").value = "kg";
     $("i-cat").value = D.categories[0] || "Atta";
-    $("i-pack").value = "atta";
     $("adm-form-title").textContent = "Naya Saman Jodo";
     $("adm-save-item").textContent = "Saman Jodo";
     $("adm-cancel-item").hidden = true;
@@ -1103,7 +1211,6 @@
           renderAdminCategories();
         }
         $("i-cat").value = it.cat || D.categories[0];
-        $("i-pack").value = it.pack || "atta";
         $("i-mrp").value = it.mrp || "";
         $("i-rp").value = it.rp || "";
         $("i-wp").value = it.wp || "";
@@ -1173,12 +1280,13 @@
       return;
     }
     var unitStr = combineUnitParts($("i-u-val").value, $("i-u-unit").value);
+    var catVal = $("i-cat").value;
     var item = {
       id: "item-" + Date.now(),
       n: name,
       u: unitStr,
-      cat: $("i-cat").value,
-      pack: $("i-pack").value,
+      cat: catVal,
+      pack: editIndex >= 0 ? (D.items[editIndex].pack || inferPackFromCategory(catVal)) : inferPackFromCategory(catVal),
       mrp: parseFloat($("i-mrp").value) || 0,
       rp: parseFloat($("i-rp").value) || 0,
       wp: parseFloat($("i-wp").value) || 0,

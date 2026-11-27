@@ -207,8 +207,10 @@
       <div class="drawer-body" id="thaila-items"></div>
       <div class="drawer-foot">
         <div class="drawer-cust">
-          <input id="cust-name" type="text" placeholder="Aapka naam (optional)">
-          <input id="cust-addr" type="text" placeholder="Note / Pickup time ya phone (optional)">
+          <input id="cust-name" type="text" placeholder="Aapka Naam * (zaroori)" required>
+          <input id="cust-phone" type="tel" inputmode="numeric" placeholder="Mobile Number * (zaroori)" required>
+          <input id="cust-addr" type="text" placeholder="Address / Pata * (zaroori)" required>
+          <p class="form-msg" id="cust-msg" role="alert"></p>
         </div>
         <div class="drawer-totals">
           <div class="tot-row"><span>Kul Billed Amount</span><strong id="drawer-total">₹0</strong></div>
@@ -320,19 +322,6 @@
             <div>
               <label for="i-cat">Category</label>
               <select id="i-cat"></select>
-            </div>
-            <div>
-              <label for="i-pack">Pack Graphic (Default Icon)</label>
-              <select id="i-pack">
-                <option value="atta">Atta Sack</option>
-                <option value="salt">Orange Pouch</option>
-                <option value="oil">Oil Bottle</option>
-                <option value="tea">Tea Box</option>
-                <option value="dal">Dal Pouch</option>
-                <option value="masala">Masala Box</option>
-                <option value="snack">Snacks Pack</option>
-                <option value="rice">Rice Sack</option>
-              </select>
             </div>
             <div>
               <label for="i-mrp">MRP (₹)</label>
