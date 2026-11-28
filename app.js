@@ -548,6 +548,7 @@
     var tel = "tel:+" + cleanPhone();
     $("hero-call").href = tel;
     $("info-call").href = tel;
+    if ($("entry-call-link")) $("entry-call-link").href = tel;
   }
 
   function renderCategoryTabs() {
@@ -574,15 +575,21 @@
   function renderRoleSeg() {
     $("current-role-label").textContent = role === "wholesale" ? "Wholesaler" : "Customer";
     $("mode-chip").textContent = role === "wholesale" ? "Wholesale (Price Hidden)" : "Customer Rate";
-    $("drawer-mode-text").textContent = role === "wholesale" ? "Wholesaler Thok List" : "Customer Retail Rate";
-    $("board-title").textContent = role === "wholesale" ? "Thok Saman ki List" : "Saman ki List";
+    $("drawer-mode-text").textContent = role === "wholesale" ? "Wholesaler List" : "Customer Rate";
+    $("board-title").textContent = role === "wholesale" ? "Wholesaler Saman List" : "Saman ki List";
   }
 
-  function enterStoreWithRole(chosenRole) {
+  function enterStoreWithRole(chosenRole, initialSearch, initialAddIdx) {
     role = chosenRole;
     try { localStorage.setItem("aslam_role", role); } catch (e) {}
     qty = {};
-    stopEntry3D();
+    if (typeof initialAddIdx === "number" && D.items[initialAddIdx]) {
+      qty[initialAddIdx] = stepSize(D.items[initialAddIdx]);
+    }
+    if (typeof initialSearch === "string") {
+      searchQuery = initialSearch;
+      if ($("search-input")) $("search-input").value = initialSearch;
+    }
     $("entry-screen").hidden = true;
     $("store-header").hidden = false;
     $("top").hidden = false;
@@ -596,10 +603,13 @@
     $("store-header").hidden = true;
     $("top").hidden = true;
     $("bottom-bar").hidden = true;
+    if ($("entry-prompt")) {
+      $("entry-prompt").textContent = "Apna Option Chunein";
+      $("entry-prompt").classList.remove("is-alert");
+    }
     window.scrollTo(0, 0);
-    if (char3D.restartWalk) char3D.restartWalk();
-    updateEntryScrollStory();
-    startEntry3D();
+    renderEntryPreviewGrid();
+    observeScrollAnimations();
   }
 
   $("choose-customer").addEventListener("click", function () { enterStoreWithRole("customer"); });
@@ -726,6 +736,16 @@
     var topTwo = showFeatured ? list.slice(0, 2) : [];
     var rest = showFeatured ? list.slice(2) : list;
 
+    function makeDiscountOrb(it) {
+      if (role === "wholesale") return null;
+      var off = discountPct(it, activePrice(it));
+      if (off <= 0) return null;
+      var orb = document.createElement("span");
+      orb.className = "prod-disc-badge";
+      orb.textContent = off + "% OFF";
+      return orb;
+    }
+
     featGrid.hidden = !topTwo.length;
     topTwo.forEach(function (entry, pos) {
       var it = entry.it;
@@ -735,6 +755,8 @@
       var vis = document.createElement("div");
       vis.className = "prod-visual";
       renderVisualInto(vis, it);
+      var orb = makeDiscountOrb(it);
+      if (orb) card.appendChild(orb);
 
       var title = document.createElement("h3");
       title.className = "prod-title";
@@ -755,6 +777,8 @@
       var vis = document.createElement("div");
       vis.className = "prod-row-visual";
       renderVisualInto(vis, it);
+      var orb = makeDiscountOrb(it);
+      if (orb) row.appendChild(orb);
 
       var body = document.createElement("div");
       body.className = "prod-row-body";
@@ -777,7 +801,7 @@
 
   var scrollObs = null;
   function observeScrollAnimations() {
-    var targets = document.querySelectorAll(".prod-card, .prod-row, .trust-strip, .info-card");
+    var targets = document.querySelectorAll(".reveal-2d, .prod-card, .prod-row, .trust-strip, .info-card");
     if (!targets.length) return;
 
     if (!("IntersectionObserver" in window)) {
@@ -812,17 +836,12 @@
     }
   }
 
-  function padR(str, len) {
-    var s = String(str || "");
-    if (s.length > len) return s.slice(0, Math.max(1, len - 2)) + "..";
-    while (s.length < len) s += " ";
-    return s;
-  }
-
-  function padL(str, len) {
-    var s = String(str || "");
-    while (s.length < len) s = " " + s;
-    return s;
+  function getTimeGreeting() {
+    var h = new Date().getHours();
+    if (h >= 4 && h < 12) return "Good Morning";
+    if (h >= 12 && h < 17) return "Good Afternoon";
+    if (h >= 17 && h < 21) return "Good Evening";
+    return "Hello";
   }
 
   function buildWhatsappUrl(orderRows, total, totalUnits, savings) {
@@ -830,42 +849,39 @@
     var cphone = ($("cust-phone").value || "").trim();
     var caddr = ($("cust-addr").value || "").trim();
 
-    var header = "Namaste *" + (D.store.nameHi || "Aslam") + " " + (D.store.subHi || "Kirana Store") + "*!\n" +
-      "Mode: *" + (role === "wholesale" ? "Wholesaler (Thok)" : "Customer (Khudra)") + "*";
+    var header = getTimeGreeting() + " *" + (D.store.nameHi || "Aslam") + " " + (D.store.subHi || "Kirana Store") + "*!\n" +
+      "Mode: *" + (role === "wholesale" ? "Wholesaler" : "Customer") + "*";
 
-    var tableLines = [
-      padR("Product", 17) + " " + padL("Qty", 4) + " " + padL("Price", 8),
-      "-------------------------------"
-    ];
-
-    orderRows.forEach(function (r) {
-      var pText = role === "wholesale" ? "Thok" : money(r.lineTotal);
-      tableLines.push(padR(r.name, 17) + " " + padL("x" + r.q, 4) + " " + padL(pText, 8));
+    var itemLines = ["*Order Items:*"];
+    orderRows.forEach(function (r, idx) {
+      itemLines.push((idx + 1) + ". *" + r.name + "*");
+      if (role === "wholesale") {
+        itemLines.push("   Qty: " + r.q + "  |  Rate: Wholesale");
+      } else {
+        itemLines.push("   Qty: " + r.q + "  |  Price: " + money(r.lineTotal));
+      }
     });
 
-    tableLines.push("-------------------------------");
-    if (role === "wholesale") {
-      tableLines.push(padR("Total Qty", 17) + " " + padL("x" + totalUnits, 4) + " " + padL("Rate?", 8));
-    } else {
-      tableLines.push(padR("KUL TOTAL", 17) + " " + padL("x" + totalUnits, 4) + " " + padL(money(total), 8));
+    itemLines.push("----------------------");
+    itemLines.push("*Total Qty:* " + totalUnits);
+    if (role !== "wholesale") {
+      itemLines.push("*Kul Total:* " + money(total));
     }
 
     var parts = [
       header,
       "",
-      "```",
-      tableLines.join("\n"),
-      "```"
+      itemLines.join("\n")
     ];
 
     if (role !== "wholesale" && savings > 0) {
-      parts.push("Aapki Bachat: " + money(savings));
+      parts.push("*Aapki Bachat:* " + money(savings));
     } else if (role === "wholesale") {
-      parts.push("Kripya thok bhav batayein.");
+      parts.push("Kripya wholesale bhav batayein.");
     }
 
     parts.push("");
-    parts.push("*Grahak Detail:*");
+    parts.push("*Customer Details:*");
     if (cname) parts.push("Naam: " + cname);
     if (cphone) parts.push("Number: " + cphone);
     if (caddr) parts.push("Address: " + caddr);
@@ -949,8 +965,86 @@
     });
   }
 
+  function renderEntryPreviewGrid() {
+    var grid = $("entry-preview-grid");
+    if (!grid) return;
+    grid.innerHTML = "";
+    var previewList = D.items.slice(0, 6);
+    previewList.forEach(function (it, idx) {
+      var card = document.createElement("article");
+      card.className = "preview-prod-card reveal-2d";
+
+      var off = discountPct(it, it.rp || 0);
+      if (off > 0) {
+        var orb = document.createElement("span");
+        orb.className = "prod-disc-badge";
+        orb.textContent = off + "% OFF";
+        card.appendChild(orb);
+      }
+
+      var vis = document.createElement("div");
+      vis.className = "preview-prod-visual";
+      renderVisualInto(vis, it);
+      card.appendChild(vis);
+
+      var title = document.createElement("h3");
+      title.className = "preview-prod-title";
+      title.textContent = it.n;
+      card.appendChild(title);
+
+      var pRow = document.createElement("div");
+      pRow.className = "preview-prod-foot";
+      var price = document.createElement("span");
+      price.className = "preview-price";
+      price.textContent = it.rp ? money(it.rp) : "Bhav";
+      pRow.appendChild(price);
+
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "preview-add-btn";
+      btn.textContent = "Add +";
+      function handlePreviewPick(e) {
+        if (e) e.stopPropagation();
+        promptRoleChoice(it.n);
+      }
+      btn.onclick = handlePreviewPick;
+      card.style.cursor = "pointer";
+      card.onclick = handlePreviewPick;
+      pRow.appendChild(btn);
+      card.appendChild(pRow);
+      grid.appendChild(card);
+    });
+  }
+
+  var rolePromptTimer = null;
+  function promptRoleChoice(itemName) {
+    var card = $("entry-card");
+    var promptEl = $("entry-prompt");
+    var speechEl = $("entry-speech");
+    if (promptEl) {
+      promptEl.textContent = "Pehle Customer ya Wholesaler chunein!";
+      promptEl.classList.add("is-alert");
+    }
+    if (speechEl) {
+      speechEl.textContent = itemName
+        ? "👆 " + itemName + " ke liye option chunein!"
+        : "👆 Pehle Customer ya Wholesaler chunein!";
+    }
+    if (card) {
+      card.scrollIntoView({ behavior: "smooth", block: "center" });
+      card.classList.remove("attention-pulse");
+      void card.offsetWidth;
+      card.classList.add("attention-pulse");
+      clearTimeout(rolePromptTimer);
+      rolePromptTimer = setTimeout(function () {
+        card.classList.remove("attention-pulse");
+      }, 1500);
+    }
+  }
+
   function renderAll() {
     renderHeaderAndInfo();
+    renderEntryPreviewGrid();
     renderCategoryTabs();
     renderRoleSeg();
     renderProducts();
@@ -2012,533 +2106,27 @@
   if (location.hash === "#admin") requestAdminAccess();
 
   /* =========================================================
-     3D Welcome Screen + 3D Character (ONLY on First Page)
+     2D First-Screen Interactions (Fast, No WebGL / 3D)
      ========================================================= */
-  var entry3D = { raf: null, running: false, initDone: false, resize: null };
-  var char3D = { raf: null, running: false, initDone: false, resize: null };
-  var entryScrollProgress = 0;
-  var manualSpeechLock = false;
-
-  function stopEntry3D() {
-    entry3D.running = false;
-    char3D.running = false;
-    if (entry3D.raf) {
-      cancelAnimationFrame(entry3D.raf);
-      entry3D.raf = null;
-    }
-    if (char3D.raf) {
-      cancelAnimationFrame(char3D.raf);
-      char3D.raf = null;
-    }
-  }
-
-  function startEntry3D() {
-    if (!entry3D.initDone) {
-      setupEntry3D();
-    } else if (!entry3D.running && entry3D.loop) {
-      entry3D.running = true;
-      if (entry3D.resize) entry3D.resize();
-      entry3D.loop();
-    }
-    if (char3D.initDone && !char3D.running && char3D.loop) {
-      char3D.running = true;
-      if (char3D.resize) char3D.resize();
-      char3D.loop();
-    }
-  }
-
-  function setupEntry3D() {
-    var screen = $("entry-screen");
-    var card = $("entry-card");
-    var canvas = $("entry-3d-canvas");
-    if (!screen || !canvas) return;
-
-    // 3D card mouse-tilt parallax (works even without WebGL)
-    if (card && !card.dataset.tiltBound) {
-      card.dataset.tiltBound = "1";
-      screen.addEventListener("pointermove", function (e) {
-        if (screen.hidden || window.innerWidth < 700) return;
-        var rx = ((e.clientY / window.innerHeight) - 0.5) * -10;
-        var ry = ((e.clientX / window.innerWidth) - 0.5) * 12;
-        card.style.transform = "rotateX(" + rx.toFixed(2) + "deg) rotateY(" + ry.toFixed(2) + "deg)";
-      });
-      screen.addEventListener("pointerleave", function () {
-        if (card) card.style.transform = "";
-      });
-    }
-
-    function bootThreeScene() {
-      if (entry3D.initDone || !window.THREE) return;
-      var renderer;
-      try {
-        renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
-      } catch (e) { return; }
-
-      entry3D.initDone = true;
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      var scene = new THREE.Scene();
-      var camera = new THREE.PerspectiveCamera(44, 1, 0.1, 60);
-      camera.position.set(0, 0.3, 9.5);
-
-      scene.add(new THREE.AmbientLight(0xffffff, 0.65));
-      var sun = new THREE.DirectionalLight(0xfff1c4, 1.25);
-      sun.position.set(4, 6, 7);
-      scene.add(sun);
-      var rim = new THREE.DirectionalLight(0x4ade80, 0.85);
-      rim.position.set(-5, -2, 4);
-      scene.add(rim);
-
-      // Glowing 3D Kirana Ring framing the stage cleanly in outer background
-      var ring = new THREE.Mesh(
-        new THREE.TorusGeometry(4.6, 0.06, 18, 90),
-        new THREE.MeshStandardMaterial({ color: 0xffd329, roughness: 0.25, metalness: 0.65 })
-      );
-      ring.rotation.x = 0.32;
-      ring.position.z = -3.8;
-      scene.add(ring);
-
-      var ring2 = new THREE.Mesh(
-        new THREE.TorusGeometry(5.6, 0.04, 16, 90),
-        new THREE.MeshStandardMaterial({ color: 0x32b850, roughness: 0.35, metalness: 0.45 })
-      );
-      ring2.rotation.x = -0.38;
-      ring2.position.z = -4.6;
-      scene.add(ring2);
-
-      // Floating 3D grocery shapes kept on outer left & right flanks so center stays clear
-      var palette = [0xffd329, 0x28a745, 0xf26b1d, 0xfff3c4, 0xe67317];
-      var shapes = [
-        new THREE.BoxGeometry(0.36, 0.48, 0.24),
-        new THREE.CylinderGeometry(0.15, 0.18, 0.48, 20),
-        new THREE.SphereGeometry(0.22, 20, 16),
-        new THREE.OctahedronGeometry(0.25, 0)
-      ];
-      var floaters = [];
-      for (var i = 0; i < 12; i++) {
-        var side = i % 2 === 0 ? -1 : 1;
-        var fx = side * (4.3 + (i % 3) * 1.15);
-        var fy = ((Math.floor(i / 2) % 3) - 1) * 1.75;
-        var mesh = new THREE.Mesh(
-          shapes[i % shapes.length],
-          new THREE.MeshStandardMaterial({
-            color: palette[i % palette.length],
-            roughness: 0.35,
-            metalness: i % 3 === 0 ? 0.45 : 0.12
-          })
-        );
-        mesh.position.set(fx, fy, -3.5 - (i % 3) * 0.9);
-        mesh.userData = {
-          baseY: fy,
-          speed: 0.5 + (i % 5) * 0.18,
-          phase: i * 0.7
-        };
-        scene.add(mesh);
-        floaters.push(mesh);
-      }
-
-      var ptr = { x: 0, y: 0 };
-      window.addEventListener("pointermove", function (e) {
-        ptr.x = (e.clientX / window.innerWidth) * 2 - 1;
-        ptr.y = (e.clientY / window.innerHeight) * 2 - 1;
-      });
-
-      function resize() {
-        var stickyEl = $("entry-sticky") || screen;
-        var w = Math.max(300, stickyEl.clientWidth || window.innerWidth);
-        var h = Math.max(400, stickyEl.clientHeight || window.innerHeight);
-        renderer.setSize(w, h, false);
-        camera.aspect = w / h;
-        camera.updateProjectionMatrix();
-      }
-      entry3D.resize = resize;
-      window.addEventListener("resize", resize);
-      resize();
-
-      var t0 = performance.now();
-      entry3D.running = true;
-      entry3D.loop = function () {
-        if (!entry3D.running || screen.hidden) return;
-        entry3D.raf = requestAnimationFrame(entry3D.loop);
-        var t = (performance.now() - t0) / 1000;
-        var sp = entryScrollProgress;
-
-        camera.position.x += (ptr.x * 0.85 - camera.position.x) * 0.06;
-        camera.position.y += (-ptr.y * 0.55 + 0.3 - sp * 0.45 - camera.position.y) * 0.06;
-        camera.position.z += ((9.5 - sp * 1.9) - camera.position.z) * 0.06;
-        camera.lookAt(0, 0, -1);
-
-        ring.rotation.z = t * 0.18 + sp * 1.4;
-        ring.rotation.y = Math.sin(t * 0.4) * 0.25 + sp * 0.4;
-        ring2.rotation.z = -t * 0.12 - sp * 1.1;
-        ring2.rotation.y = Math.cos(t * 0.35) * 0.25 - sp * 0.35;
-
-        for (var j = 0; j < floaters.length; j++) {
-          var m = floaters[j];
-          m.rotation.x += 0.008 * m.userData.speed;
-          m.rotation.y += 0.011 * m.userData.speed;
-          m.position.y = m.userData.baseY + Math.sin(t * m.userData.speed + m.userData.phase) * 0.32 + sp * (j % 2 === 0 ? 0.65 : -0.45);
-        }
-        renderer.render(scene, camera);
-      };
-      entry3D.loop();
-    }
-
-    function startAll3D() {
-      bootThreeScene();
-      setupEntryCharacter();
-      updateEntryScrollStory();
-    }
-
-    if (window.THREE) {
-      startAll3D();
-    } else {
-      var sc = document.createElement("script");
-      sc.src = "vendor/three.min.js";
-      sc.onload = startAll3D;
-      document.body.appendChild(sc);
-    }
-  }
-
-  function updateEntryScrollStory() {
-    var screen = $("entry-screen");
-    if (!screen || screen.hidden) return;
-    var maxScroll = Math.max(1, screen.scrollHeight - window.innerHeight);
-    var p = Math.min(1, Math.max(0, window.scrollY / maxScroll));
-    entryScrollProgress = p;
-
-    var gridEl = $("entry-stage-grid");
-    var promptEl = $("entry-prompt");
-    var opt1 = $("choose-customer");
-    var opt2 = $("choose-wholesale");
-    var cue = $("entry-scroll-cue");
-    var speechEl = $("entry-speech");
-
-    var showOpt1 = p >= 0.14;
-    var showOpt2 = p >= 0.44;
-
-    if (gridEl) gridEl.classList.toggle("has-options", showOpt1);
-    if (promptEl) promptEl.classList.toggle("is-visible", showOpt1);
-    if (opt1) opt1.classList.toggle("is-visible", showOpt1);
-    if (opt2) opt2.classList.toggle("is-visible", showOpt2);
-    if (cue) cue.classList.toggle("is-hidden", showOpt2);
-    if (char3D.resize) setTimeout(char3D.resize, 60);
-
-    if (speechEl && !manualSpeechLock) {
-      if (showOpt2) {
-        speechEl.textContent = "Ab apna option chunein! ⭐";
-      } else if (showOpt1) {
-        speechEl.textContent = "Khudra ya aur scroll karein 👇";
-      } else {
-        speechEl.textContent = "Namaste! Niche scroll karein 👋";
-      }
-    }
-  }
-
-  window.addEventListener("scroll", updateEntryScrollStory, { passive: true });
-  window.addEventListener("resize", updateEntryScrollStory);
-
-  if ($("entry-scroll-cue")) {
-    $("entry-scroll-cue").addEventListener("click", function () {
-      var screen = $("entry-screen");
-      if (!screen) return;
-      var maxScroll = Math.max(1, screen.scrollHeight - window.innerHeight);
-      var targetRatio = entryScrollProgress < 0.16 ? 0.26 : 0.78;
-      window.scrollTo({ top: Math.round(maxScroll * targetRatio), behavior: "smooth" });
+  var entryPhrases = [
+    "👋 " + getTimeGreeting() + "! Niche chunein",
+    "🛒 Customer retail rates",
+    "📦 Wholesaler WhatsApp order"
+  ];
+  var entryPhraseIdx = 0;
+  if ($("entry-speech")) {
+    $("entry-speech").textContent = entryPhrases[0];
+    $("entry-speech").addEventListener("click", function () {
+      entryPhraseIdx = (entryPhraseIdx + 1) % entryPhrases.length;
+      $("entry-speech").textContent = entryPhrases[entryPhraseIdx];
     });
   }
-
-  function setupEntryCharacter() {
-    var screen = $("entry-screen");
-    var canvas = $("entry-char-canvas");
-    var loaderEl = $("entry-char-loader");
-    var speechEl = $("entry-speech");
-    if (!screen || !canvas || char3D.initDone || !window.THREE) return;
-
-    function bootCharacterWithLoader() {
-      if (char3D.initDone || !THREE.GLTFLoader) return;
-      var renderer;
-      try {
-        renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
-      } catch (e) {
-        if (loaderEl) loaderEl.hidden = true;
-        return;
-      }
-
-      char3D.initDone = true;
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      renderer.outputEncoding = THREE.sRGBEncoding;
-      renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.12;
-
-      var scene = new THREE.Scene();
-      var camera = new THREE.PerspectiveCamera(34, 1, 0.1, 50);
-      camera.position.set(0, 1.12, 3.05);
-      camera.lookAt(0, 0.96, 0);
-
-      scene.add(new THREE.HemisphereLight(0xfff5dc, 0x2a452d, 0.95));
-      var keyLight = new THREE.DirectionalLight(0xfff3d8, 1.35);
-      keyLight.position.set(2.5, 3.6, 3.4);
-      scene.add(keyLight);
-      var fillLight = new THREE.DirectionalLight(0xaad4ff, 0.55);
-      fillLight.position.set(-2.8, 2.1, 2.2);
-      scene.add(fillLight);
-      var rimLight = new THREE.DirectionalLight(0xffcf5c, 0.9);
-      rimLight.position.set(0.5, 2.8, -3.2);
-      scene.add(rimLight);
-
-      var rootGroup = new THREE.Group();
-      scene.add(rootGroup);
-
-      var bones = {};
-      var restLocal = {};
-      var parentRestWorld = {};
-      var modelLoaded = false;
-
-      var tmpAxis = new THREE.Vector3();
-      var tmpDelta = new THREE.Quaternion();
-      var tmpLocal = new THREE.Quaternion();
-      var tmpInv = new THREE.Quaternion();
-
-      function applyMultiWorldDelta(boneName, rotations) {
-        var bone = bones[boneName];
-        if (!bone || !restLocal[boneName] || !parentRestWorld[boneName]) return;
-        var combined = new THREE.Quaternion();
-        for (var i = 0; i < rotations.length; i++) {
-          var r = rotations[i];
-          tmpAxis.set(r[0], r[1], r[2]).normalize();
-          tmpDelta.setFromAxisAngle(tmpAxis, r[3]);
-          combined.premultiply(tmpDelta);
-        }
-        var pw = parentRestWorld[boneName];
-        tmpInv.copy(pw).invert();
-        tmpLocal.copy(tmpInv).multiply(combined).multiply(pw).multiply(restLocal[boneName]);
-        bone.quaternion.copy(tmpLocal);
-      }
-
-      var waveUntil = 0;
-      var clockStart = performance.now();
-      var walkStart = performance.now();
-
-      function triggerWave() {
-        waveUntil = (performance.now() - clockStart) / 1000 + 2.4;
-      }
-
-      char3D.restartWalk = function () {
-        walkStart = performance.now();
-        waveUntil = (walkStart - clockStart) / 1000 + 4.0;
-      };
-
-      function onGltfReady(gltf) {
-        var model = gltf.scene;
-        var box = new THREE.Box3().setFromObject(model);
-        var size = new THREE.Vector3();
-        var center = new THREE.Vector3();
-        box.getSize(size);
-        box.getCenter(center);
-
-        var scale = size.y > 0 ? 1.85 / size.y : 1;
-        model.scale.setScalar(scale);
-        model.position.set(-center.x * scale, -box.min.y * scale, -center.z * scale);
-        rootGroup.add(model);
-
-        model.updateMatrixWorld(true);
-        var wanted = [
-          "Hips", "Spine2", "Neck", "Head",
-          "LeftArm", "LeftForeArm", "RightArm", "RightForeArm",
-          "LeftUpLeg", "LeftLeg", "RightUpLeg", "RightLeg"
-        ];
-        model.traverse(function (obj) {
-          if (obj.isMesh) obj.frustumCulled = false;
-          if (wanted.indexOf(obj.name) !== -1) {
-            bones[obj.name] = obj;
-            restLocal[obj.name] = obj.quaternion.clone();
-            var pw = new THREE.Quaternion();
-            if (obj.parent) obj.parent.getWorldQuaternion(pw);
-            parentRestWorld[obj.name] = pw;
-          }
-        });
-
-        modelLoaded = true;
-        if (loaderEl) loaderEl.hidden = true;
-        char3D.restartWalk();
-        renderer.render(scene, camera);
-      }
-
-      function buildProceduralFallbackCharacter() {
-        if (modelLoaded) return;
-        var skin = new THREE.MeshStandardMaterial({ color: 0xc58b63, roughness: 0.55 });
-        var suit = new THREE.MeshStandardMaterial({ color: 0x3b3a36, roughness: 0.75 });
-        var tie = new THREE.MeshStandardMaterial({ color: 0xb83645, roughness: 0.5 });
-        var hair = new THREE.MeshStandardMaterial({ color: 0x161311, roughness: 0.8 });
-
-        var torso = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.21, 0.62, 20), suit);
-        torso.position.y = 1.18;
-        rootGroup.add(torso);
-        var tieMesh = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.36, 0.04), tie);
-        tieMesh.position.set(0, 1.22, 0.22);
-        rootGroup.add(tieMesh);
-
-        var headGrp = new THREE.Group();
-        headGrp.position.y = 1.66;
-        headGrp.add(new THREE.Mesh(new THREE.SphereGeometry(0.18, 24, 18), skin));
-        var hairCap = new THREE.Mesh(new THREE.SphereGeometry(0.188, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), hair);
-        hairCap.rotation.x = -0.25;
-        headGrp.add(hairCap);
-        rootGroup.add(headGrp);
-
-        [-1, 1].forEach(function (s) {
-          var leg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.06, 0.86, 14), suit);
-          leg.position.set(s * 0.11, 0.43, 0);
-          rootGroup.add(leg);
-          var arm = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.56, 14), suit);
-          arm.position.set(s * 0.31, 1.16, 0);
-          arm.rotation.z = s * 0.16;
-          rootGroup.add(arm);
-        });
-
-        if (loaderEl) loaderEl.hidden = true;
-        char3D.restartWalk();
-      }
-
-      function loadViaBase64Fallback(loader) {
-        function parseNow() {
-          if (!window.__ASLAM_GLB_BASE64__) {
-            buildProceduralFallbackCharacter();
-            return;
-          }
-          var binStr = atob(window.__ASLAM_GLB_BASE64__);
-          var bytes = new Uint8Array(binStr.length);
-          for (var i = 0; i < binStr.length; i++) bytes[i] = binStr.charCodeAt(i);
-          loader.parse(bytes.buffer, "", onGltfReady, buildProceduralFallbackCharacter);
-        }
-        if (window.__ASLAM_GLB_BASE64__) {
-          parseNow();
-        } else {
-          var sc = document.createElement("script");
-          sc.src = "assets/model-data.js";
-          sc.onload = parseNow;
-          sc.onerror = buildProceduralFallbackCharacter;
-          document.body.appendChild(sc);
-        }
-      }
-
-      var gltfLoader = new THREE.GLTFLoader();
-      if (location.protocol === "file:") {
-        loadViaBase64Fallback(gltfLoader);
-      } else {
-        gltfLoader.load(
-          "assets/Action_suit_model_man.glb",
-          onGltfReady,
-          undefined,
-          function () { loadViaBase64Fallback(gltfLoader); }
-        );
-      }
-
-      var ptr = { x: 0, y: 0 };
-      window.addEventListener("pointermove", function (e) {
-        ptr.x = (e.clientX / window.innerWidth) * 2 - 1;
-        ptr.y = (e.clientY / window.innerHeight) * 2 - 1;
-      });
-
-      var phrases = [
-        "Namaste! Niche scroll karein 👋",
-        "Customer ya Wholesaler chunein! 🛒",
-        "Saste daam, asli quality! ⭐"
-      ];
-      var phraseIdx = 0;
-      canvas.addEventListener("click", function () {
-        triggerWave();
-        manualSpeechLock = true;
-        phraseIdx = (phraseIdx + 1) % phrases.length;
-        if (speechEl) speechEl.textContent = phrases[phraseIdx];
-        setTimeout(function () { manualSpeechLock = false; }, 2600);
-      });
-
-      function resize() {
-        var rect = canvas.getBoundingClientRect();
-        var w = Math.max(180, Math.round(rect.width));
-        var h = Math.max(180, Math.round(rect.height));
-        renderer.setSize(w, h, false);
-        camera.aspect = w / h;
-        camera.updateProjectionMatrix();
-        if (modelLoaded) renderer.render(scene, camera);
-      }
-      char3D.resize = resize;
-      window.addEventListener("resize", resize);
-      if ("ResizeObserver" in window && canvas.parentElement) {
-        new ResizeObserver(resize).observe(canvas.parentElement);
-      }
-      resize();
-
-      char3D.running = true;
-      char3D.loop = function () {
-        if (!char3D.running || screen.hidden) return;
-        char3D.raf = requestAnimationFrame(char3D.loop);
-        var now = performance.now();
-        var t = (now - clockStart) / 1000;
-        var walkElapsed = (now - walkStart) / 1000;
-        var walkDur = 1.75;
-        var walkRaw = Math.min(1, Math.max(0, walkElapsed / walkDur));
-        var walkEase = 1 - Math.pow(1 - walkRaw, 3);
-        var walkBlend = walkRaw < 1 ? Math.sin((1 - walkRaw) * Math.PI * 0.5) : 0;
-        var walkPhase = walkElapsed * 8.2;
-
-        // Walk smoothly from back into the middle of the screen (never clipped on edges)
-        rootGroup.position.x = -0.22 * (1 - walkEase);
-        rootGroup.position.z = -2.25 * (1 - walkEase);
-        var strideBob = Math.abs(Math.sin(walkPhase)) * 0.03 * walkBlend;
-        var breathe = Math.sin(t * 1.8);
-        rootGroup.position.y = strideBob + breathe * 0.008;
-
-        // Smooth turn toward center, then slightly toward options as user scrolls
-        var walkTurn = 0.24 * (1 - walkEase);
-        var scrollTurn = entryScrollProgress * 0.25;
-        rootGroup.rotation.y = walkTurn + scrollTurn + ptr.x * 0.16;
-
-        if (modelLoaded) {
-          applyMultiWorldDelta("Neck", [[0, 1, 0, ptr.x * 0.14], [1, 0, 0, ptr.y * 0.08]]);
-          applyMultiWorldDelta("Head", [[0, 1, 0, ptr.x * 0.24], [1, 0, 0, ptr.y * 0.12]]);
-          applyMultiWorldDelta("Spine2", [[1, 0, 0, breathe * 0.02]]);
-
-          // Walking leg stride smoothly blends back to zero when reaching center
-          var legSwing = Math.sin(walkPhase) * 0.44 * walkBlend;
-          var leftKnee = Math.max(0, -Math.cos(walkPhase)) * 0.56 * walkBlend;
-          var rightKnee = Math.max(0, Math.cos(walkPhase)) * 0.56 * walkBlend;
-
-          applyMultiWorldDelta("LeftUpLeg", [[1, 0, 0, legSwing]]);
-          applyMultiWorldDelta("LeftLeg", [[1, 0, 0, leftKnee]]);
-          applyMultiWorldDelta("RightUpLeg", [[1, 0, 0, -legSwing]]);
-          applyMultiWorldDelta("RightLeg", [[1, 0, 0, rightKnee]]);
-
-          var armSwing = Math.sin(walkPhase) * 0.34 * walkBlend;
-          applyMultiWorldDelta("LeftArm", [[0, 0, 1, -0.35 - breathe * 0.02], [1, 0, 0, 0.15 - armSwing]]);
-          applyMultiWorldDelta("LeftForeArm", [[1, 0, 0, -0.35 - 0.18 * walkBlend], [0, 1, 0, 0.22]]);
-
-          if (walkRaw >= 0.92 && t < waveUntil) {
-            var wAngle = Math.sin(t * 10) * 0.26;
-            applyMultiWorldDelta("RightArm", [[0, 0, 1, -1.65], [1, 0, 0, 0.3]]);
-            applyMultiWorldDelta("RightForeArm", [[0, 0, 1, -0.5 + wAngle], [1, 0, 0, -0.2]]);
-          } else {
-            applyMultiWorldDelta("RightArm", [[0, 0, 1, 0.35 + breathe * 0.02], [1, 0, 0, 0.15 + armSwing]]);
-            applyMultiWorldDelta("RightForeArm", [[1, 0, 0, -0.35 - 0.18 * walkBlend], [0, 1, 0, -0.22]]);
-          }
-        }
-        renderer.render(scene, camera);
-      };
-      char3D.loop();
-    }
-
-    if (THREE.GLTFLoader) {
-      bootCharacterWithLoader();
-    } else {
-      var lsc = document.createElement("script");
-      lsc.src = "vendor/GLTFLoader.js";
-      lsc.onload = bootCharacterWithLoader;
-      document.body.appendChild(lsc);
-    }
+  if ($("entry-see-all")) {
+    $("entry-see-all").addEventListener("click", function () {
+      promptRoleChoice();
+    });
   }
 
   renderAll();
   initSupabaseSync();
-  if (!$("entry-screen").hidden) startEntry3D();
 })();

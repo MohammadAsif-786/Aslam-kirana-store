@@ -18,59 +18,92 @@
     <div class="shelf-bokeh"></div>
   </div>
 
-  <!-- Step 1: Super.money-style 3D Scroll Welcome Stage (First Page Only) -->
+  <!-- Step 1: Modern 2D Kirana First-Look Entry Dashboard -->
   <section class="entry-screen" id="entry-screen" aria-label="Choose Customer or Wholesaler">
-    <div class="entry-sticky" id="entry-sticky">
-      <canvas id="entry-3d-canvas" aria-hidden="true"></canvas>
-
-      <div class="entry-hero-head">
-        <div class="entry-brand" id="entry-brand">
+    <!-- Deep Forest-Green Top App Header -->
+    <div class="entry-app-top">
+      <div class="entry-app-top-inner">
+        <div class="entry-brand" id="entry-brand" title="Aslam Kirana Store">
           <span class="brand-hi" id="entry-name-hi">ASLAM</span>
           <span class="brand-sub-hi" id="entry-sub-hi">Kirana Store</span>
         </div>
-        <h1 class="entry-title">Ghar ka Saman, <span class="hero-highlight">Saste Daam</span> Par!</h1>
+
+        <span class="entry-pill-badge">
+          <span class="dot-live"></span>
+          <span>Fresh Stock</span>
+        </span>
       </div>
-
-      <div class="entry-stage-grid" id="entry-stage-grid">
-        <div class="entry-mascot-wrap" id="entry-mascot-wrap">
-          <div class="entry-speech" id="entry-speech">Namaste! Niche scroll karein 👋</div>
-          <canvas id="entry-char-canvas" aria-label="3D Shopkeeper Character"></canvas>
-          <div class="entry-char-loader" id="entry-char-loader">
-            <span class="spinner"></span>
-          </div>
-        </div>
-
-        <div class="entry-card" id="entry-card">
-          <p class="entry-prompt" id="entry-prompt">Apna option chunein:</p>
-          <div class="entry-options">
-            <button type="button" class="entry-option-btn customer scroll-opt-1" id="choose-customer">
-              <span class="entry-opt-icon">🛒</span>
-              <span class="entry-opt-text">
-                <strong>Customer (Khudra)</strong>
-                <small>Retail rates &amp; Thaila</small>
-              </span>
-              <span class="entry-arrow">→</span>
-            </button>
-            <button type="button" class="entry-option-btn wholesale scroll-opt-2" id="choose-wholesale">
-              <span class="entry-opt-icon">📦</span>
-              <span class="entry-opt-text">
-                <strong>Wholesaler (Thok)</strong>
-                <small>Thok list on WhatsApp</small>
-              </span>
-              <span class="entry-arrow">→</span>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <button type="button" class="entry-scroll-cue" id="entry-scroll-cue">
-        <span>Scroll Karein</span>
-        <span class="cue-arrow">↓</span>
-      </button>
     </div>
 
-    <!-- Scroll track checkpoints for mobile & desktop -->
-    <div class="entry-scroll-track" aria-hidden="true"></div>
+    <!-- Cream Modern App Sheet -->
+    <div class="entry-sheet">
+      <!-- 2D Illustrated Storefront Welcome Banner Card -->
+      <div class="entry-hero-banner reveal-2d">
+        <div class="awning-strip" aria-hidden="true"></div>
+        <div class="entry-banner-grid">
+          <div class="entry-banner-copy">
+            <h1 class="entry-title">Ghar ka Saman, <span class="hero-highlight-green">Saste Daam</span> Par!</h1>
+            <button type="button" class="entry-speech-btn" id="entry-speech" style="margin-top:0.65rem">
+              <span>👋 Hello! Niche chunein</span>
+            </button>
+          </div>
+          <div class="entry-hero-art-wrap">
+            <img
+              src="assets/kirana-hero-2d.jpg"
+              alt="MUNNA(IMRAN) Kirana Shopkeeper"
+              class="entry-hero-art"
+              loading="eager"
+              decoding="async"
+            >
+          </div>
+        </div>
+      </div>
+
+      <!-- Option Selection Cards (Customer / Wholesaler) -->
+      <div class="entry-card reveal-2d" id="entry-card">
+        <div class="entry-sec-head">
+          <p class="entry-prompt" id="entry-prompt">Apna Option Chunein</p>
+        </div>
+        <div class="entry-options">
+          <button type="button" class="entry-option-btn customer" id="choose-customer">
+            <span class="entry-opt-icon">🛒</span>
+            <span class="entry-opt-text">
+              <strong>Customer</strong>
+              <small>Retail rates aur Thaila</small>
+            </span>
+            <span class="entry-arrow">→</span>
+          </button>
+          <button type="button" class="entry-option-btn wholesale" id="choose-wholesale">
+            <span class="entry-opt-icon">📦</span>
+            <span class="entry-opt-text">
+              <strong>Wholesaler</strong>
+              <small>WhatsApp par order bhejein</small>
+            </span>
+            <span class="entry-arrow">→</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Kirana Essentials Preview Grid -->
+      <div class="entry-preview-sec reveal-2d">
+        <div class="entry-sec-head">
+          <h2 class="entry-sec-title">Kirana Saman</h2>
+          <button type="button" class="entry-see-all-btn" id="entry-see-all">Sab Dekho →</button>
+        </div>
+        <div class="entry-preview-grid" id="entry-preview-grid"></div>
+      </div>
+
+      <!-- Store Pickup Highlight Banner -->
+      <div class="entry-pickup-banner reveal-2d">
+        <div class="pickup-left">
+          <span class="pickup-badge">🛍️ Dukaan Pickup</span>
+          <strong>7 AM - 10 PM</strong>
+        </div>
+        <div class="pickup-right">
+          <a class="pickup-call-btn" id="entry-call-link" href="tel:+919999999999">📞 Call Store</a>
+        </div>
+      </div>
+    </div>
   </section>
 
   <!-- Step 2: Minimal Store Header (Shown after choosing role) -->
@@ -131,58 +164,57 @@
       </div>
     </div>
 
-    <!-- Wooden-Framed Chalkboard Product Showcase -->
+    <!-- Modern Cream Dashboard Product Showcase -->
     <section id="board" class="board-section" aria-label="Products Board">
-      <div class="wood-frame">
-        <span class="brass-corner tl" aria-hidden="true"></span>
-        <span class="brass-corner tr" aria-hidden="true"></span>
-        <span class="brass-corner bl" aria-hidden="true"></span>
-        <span class="brass-corner br" aria-hidden="true"></span>
-
-        <div class="chalkboard">
-          <div class="board-header">
-            <div>
-              <h2 class="board-title" id="board-title">Saman ki List</h2>
-            </div>
+      <div class="dash-sheet">
+        <div class="dash-mini-banner">
+          <div class="dash-mini-copy">
+            <h2 class="board-title" id="board-title">Saman ki List</h2>
             <div class="board-meta">
               <span class="mode-chip" id="mode-chip">Customer Rate</span>
               <span class="count-chip" id="visible-count">0 items</span>
             </div>
           </div>
+          <img
+            src="assets/kirana-hero-2d.jpg"
+            alt="MUNNA(IMRAN) Kirana Shopkeeper"
+            class="dash-mini-art"
+            loading="lazy"
+          >
+        </div>
 
-          <!-- Top 2 Featured Cards (in All / default view) -->
-          <div class="featured-grid" id="featured-grid"></div>
+        <!-- Top 2 Featured Cards (in All / default view) -->
+        <div class="featured-grid" id="featured-grid"></div>
 
-          <!-- Remaining / Filtered Product List -->
-          <div class="product-stack" id="product-stack"></div>
+        <!-- Remaining / Filtered Product List -->
+        <div class="product-stack" id="product-stack"></div>
 
-          <div class="empty-state" id="empty-state" hidden>
-            <p>Koi saman nahi mila.</p>
-            <button type="button" class="btn-outline-gold" id="btn-show-all">Sab Dikhao</button>
-          </div>
+        <div class="empty-state" id="empty-state" hidden>
+          <p>Koi saman nahi mila.</p>
+          <button type="button" class="btn-outline-gold" id="btn-show-all">Sab Dikhao</button>
+        </div>
 
-          <!-- Chalkboard Trust Footer -->
-          <div class="trust-strip">
-            <div class="trust-item">
-              <svg viewBox="0 0 28 28" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M5 10h18l-1.5 13h-15L5 10z"></path>
-                <path d="M9 10V7a5 5 0 0 1 10 0v3"></path>
-                <path d="M10.5 16.5l2.2 2.2 4.8-4.8"></path>
-              </svg>
-              <div>
-                <strong>Dukaan Pickup</strong>
-                <span>Seedhe dukaan se fresh saman</span>
-              </div>
+        <!-- Store Trust Footer -->
+        <div class="trust-strip">
+          <div class="trust-item">
+            <svg viewBox="0 0 28 28" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 10h18l-1.5 13h-15L5 10z"></path>
+              <path d="M9 10V7a5 5 0 0 1 10 0v3"></path>
+              <path d="M10.5 16.5l2.2 2.2 4.8-4.8"></path>
+            </svg>
+            <div>
+              <strong>Dukaan Pickup</strong>
+              <span>Seedhe dukaan se fresh saman</span>
             </div>
-            <div class="trust-item">
-              <svg viewBox="0 0 28 28" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M14 2l3 2.5 3.8-.5 1.2 3.6 3.5 1.7-.7 3.7 2 3.2-2.5 2.8.2 3.8-3.7.9-1.9 3.3-3.9-.6-3 2.5-3-2.5-3.9.6-1.9-3.3-3.7-.9.2-3.8-2.5-2.8 2-3.2-.7-3.7 3.5-1.7 1.2-3.6 3.8.5L14 2z"></path>
-                <path d="M9.5 14.5l3 3 6-6"></path>
-              </svg>
-              <div>
-                <strong>Authentic Quality</strong>
-                <span>100% Asli &amp; Shuddh</span>
-              </div>
+          </div>
+          <div class="trust-item">
+            <svg viewBox="0 0 28 28" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2l3 2.5 3.8-.5 1.2 3.6 3.5 1.7-.7 3.7 2 3.2-2.5 2.8.2 3.8-3.7.9-1.9 3.3-3.9-.6-3 2.5-3-2.5-3.9.6-1.9-3.3-3.7-.9.2-3.8-2.5-2.8 2-3.2-.7-3.7 3.5-1.7 1.2-3.6 3.8.5L14 2z"></path>
+              <path d="M9.5 14.5l3 3 6-6"></path>
+            </svg>
+            <div>
+              <strong>Authentic Quality</strong>
+              <span>100% Asli &amp; Shuddh</span>
             </div>
           </div>
         </div>
@@ -460,8 +492,6 @@
     </div>
   </div>
 
-  <script src="vendor/three.min.js"></script>
-  <script src="vendor/GLTFLoader.js"></script>
   <script src="supabase-config.js"></script>
   <script src="app.js"></script>
 </body>
